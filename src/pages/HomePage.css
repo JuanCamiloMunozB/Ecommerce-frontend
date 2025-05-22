@@ -1,0 +1,88 @@
+@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap");
+
+.home-page {
+  background-color: #fff;
+  color: #2d2d2d;
+  font-family: 'Poppins', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.header {
+  background-color: #fff;
+  border-bottom: 1px solid #2d2d2d;
+  z-index: 1030; /* para estar sobre otros elementos */
+}
+
+.logo {
+  color: #cc444b;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  font-size: 1.8rem;
+}
+
+.section-title {
+  font-weight: 600;
+  color: #2d2d2d;
+  letter-spacing: 0.02em;
+}
+
+.text-accent {
+  color: #cc444b;
+}
+
+.btn-accent {
+  background-color: #cc444b !important;
+  border-color: #cc444b !important;
+  color: #fff !important;
+  transition: background-color 0.3s ease;
+  box-shadow: 0 4px 8px rgb(204 68 75 / 0.4);
+}
+
+.btn-accent:hover {
+  background-color: #a9383e !important;
+  border-color: #a9383e !important;
+  color: #fff !important;
+  box-shadow: 0 6px 12px rgb(169 56 62 / 0.7);
+}
+
+.btn-outline-dark {
+  border-color: #2d2d2d;
+  color: #2d2d2d;
+  transition: color 0.3s, background-color 0.3s;
+}
+
+.btn-outline-dark:hover {
+  background-color: #fff;
+  color: #cc444b;
+}
+
+.card-feature {
+  background-color: #fff;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  cursor: default;
+}
+
+.card-feature:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 10px 20px rgb(204 68 75 / 0.3);
+}
+
+.footer {
+  font-size: 0.9rem;
+  color: #888;
+}
+
+.hero-img {
+  transition: transform 0.4s ease, box-shadow 0.4s ease;
+  cursor: pointer;
+}
+
+.hero-img:hover {
+  transform: scale(1.05) rotate(1deg);
+  box-shadow: 0 15px 30px rgb(204 68 75 / 0.4);
+}
+
+@media (max-width: 576px) {
+  .logo {
+    font-size: 1.5rem;
+  }
+}
