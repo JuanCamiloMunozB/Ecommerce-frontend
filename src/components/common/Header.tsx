@@ -17,8 +17,13 @@ const Header = () => {
       <div className="container d-flex justify-content-between align-items-center">
         <Link to="/" className="text-decoration-none fs-4 fw-bold text-accent">JugandoAndo</Link>
         <nav className="d-flex gap-3">
-          <Link to="/" className="text-dark text-decoration-none">Inicio</Link>
-          <Link to="/auth" className="text-dark text-decoration-none">Mi cuenta</Link>
+            <Link
+            to="/dashboard"
+            className="btn btn-accent fw-semibold px-4 py-2 shadow-sm"
+            style={{ borderRadius: '999px', letterSpacing: '0.5px' }}
+            >
+            Inicio
+            </Link>
         </nav>
       </div>
     </header>

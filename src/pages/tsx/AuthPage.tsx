@@ -42,7 +42,7 @@ const AuthPage = () => {
       } else {
         const resp = await loginUser(loginData);
         dispatch(setToken(resp.jwt));
-        navigate('/');
+        navigate('/dashboard');
       }
     } catch (err: any) {
       setMessage(err.response?.data?.message || 'Error en la operación.');
