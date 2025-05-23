@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import dragonImage from '../assets/images/dragon.jpg';
-import ogreImage from '../assets/images/ogre.jpg';
-import monopolyImage from '../assets/images/monopoly.jpg';
-import './HomePage.css';
+import dragonImage from '../../assets/images/dragon.jpg';
+import ogreImage from '../../assets/images/ogre.jpg';
+import monopolyImage from '../../assets/images/monopoly.jpg';
+import '../css/HomePage.css';
 
 const HomePage = () => {
   return (
@@ -24,7 +24,7 @@ const HomePage = () => {
           <p className="lead mb-4">
             Miniaturas, aventuras y herramientas de modelismo para verdaderos estrategas.
           </p>
-          <Link to="/register" className="btn btn-accent btn-lg px-4 rounded-pill shadow">
+          <Link to="/auth" className="btn btn-accent btn-lg px-4 rounded-pill shadow">
             <i className="bi bi-stars me-2"></i> Explorar ahora
           </Link>
         </div>
@@ -53,17 +53,6 @@ const HomePage = () => {
           </div>
         </div>
       </section>
-
-      <footer className="footer mt-5 py-4 border-top text-center small bg-light">
-        <div className="container">
-          <p className="mb-2 text-muted">&copy; 2025 JugandoAndo. Todos los derechos reservados.</p>
-          <div className="d-flex justify-content-center gap-4">
-            <a href="#" className="text-accent text-decoration-none fw-semibold">Términos</a>
-            <a href="#" className="text-accent text-decoration-none fw-semibold">Privacidad</a>
-            <a href="#" className="text-accent text-decoration-none fw-semibold">Contacto</a>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 };

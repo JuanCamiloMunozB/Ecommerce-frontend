@@ -1,12 +1,15 @@
 import { Route, Routes } from 'react-router-dom';
 // import PrivateRoute from './PrivateRoute';
-import HomePage from '../pages/HomePage';
+import HomePage from '../pages/tsx/HomePage';
+import AuthPage from '../pages/tsx/AuthPage';
+
 
 const AppRouter = () => {
   return (
     <Routes>
       {/* Rutas públicas */}
       <Route path="/" element={<HomePage />} />
+      <Route path="/auth" element={<AuthPage />} />
       
 
       {/* Rutas protegidas para clientes */}

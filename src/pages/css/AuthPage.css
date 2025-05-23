@@ -1,0 +1,121 @@
+/* src/pages/css/AuthPage.css */
+@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap");
+
+.auth-container {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  height: 80vh;
+  min-height: 500px;
+  margin: 4rem auto;
+  background: #fff;
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+}
+
+/* Paneles */
+.panel {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 50%;
+  padding: 3rem;
+  transition: transform 0.6s ease-in-out;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  z-index: 1;
+}
+
+.panel-left {
+  left: 0;
+  background: linear-gradient(135deg, #cc444b 0%, #e35a60 100%);
+  color: #fff;
+}
+
+.panel-right {
+  right: 0;
+  background: #f9f9f9;
+  color: #2d2d2d;
+}
+
+/* Cuando isRegister = true, movemos cada panel en dirección opuesta */
+.auth-container.register-active .panel-left {
+  transform: translateX(100%);
+}
+.auth-container.register-active .panel-right {
+  transform: translateX(-100%);
+}
+
+/* Contenido */
+.panel h2 {
+  font-family: 'Oswald', sans-serif;
+  margin-bottom: 1rem;
+}
+.panel p {
+  margin-bottom: 2rem;
+}
+.panel form {
+  display: flex;
+  flex-direction: column;
+}
+.panel .form-group {
+  margin-bottom: 1rem;
+  text-align: left;
+}
+.panel .form-group label {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.panel .form-group input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid #ddd;
+  border-radius: 0.5rem;
+  transition: border-color 0.3s;
+}
+.panel .form-group input:focus {
+  border-color: #cc444b;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(204, 68, 75, 0.25);
+}
+
+/* Botones */
+.btn-switch,
+.btn-submit {
+  padding: 0.75rem 1.5rem;
+  border-radius: 2rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: background-color 0.3s, transform 0.2s;
+  margin-top: 1rem;
+  width: fit-content;
+  align-self: center;
+}
+
+.panel-left .btn-switch {
+  background: #fff;
+  color: #cc444b;
+}
+.panel-left .btn-switch:hover {
+  background: #f9f9f9;
+}
+
+.panel-right .btn-switch {
+  background: #cc444b;
+  color: #fff;
+}
+.panel-right .btn-switch:hover {
+  background: #a9383e;
+}
+
+.btn-submit {
+  background: #cc444b;
+  color: #fff;
+  width: 100%;
+}
+.btn-submit:hover {
+  background: #a9383e;
+}
