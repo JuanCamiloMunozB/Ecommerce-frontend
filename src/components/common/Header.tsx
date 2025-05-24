@@ -23,15 +23,16 @@ const Header = () => {
 
   return (
     <header style={{ 
-      background: "linear-gradient(135deg, #cc444b 0%, #a9383e 100%)",
+      background: "#fff",
       top: 0,
       zIndex: 1000,
+      margin: "1rem 0 0 0",
     }}>
       <div className="container py-3">
         <div className="d-flex justify-content-between align-items-center">
           <Link to="/" className="text-decoration-none">
             <h1 className="fs-4 fw-bold m-0" style={{ letterSpacing: "0.03em" }}>
-              <span style={{ color: "#fff" }}>JugandoAndo</span>
+              <span style={{ color: "#cc444b" }}>JugandoAndo</span>
             </h1>
           </Link>
           
@@ -40,8 +41,8 @@ const Header = () => {
               to="/dashboard"
               className="text-decoration-none fw-semibold"
               style={{ 
-                color: pathname.includes('/dashboard') ? '#ffffff' : '#ffebec',
-                borderBottom: pathname.includes('/dashboard') ? '2px solid #fff' : '2px solid transparent',
+                color: pathname.includes('/dashboard') ? '#cc444b' : '#a9383e',
+                borderBottom: pathname.includes('/dashboard') ? '2px solid #cc444b' : '2px solid transparent',
                 paddingBottom: '2px',
                 transition: "all 0.3s ease" 
               }}
@@ -54,11 +55,11 @@ const Header = () => {
               to="/profile"
               className="btn fw-semibold px-4 py-2"
               style={{ 
-                backgroundColor: "#ffffff",
-                color: "#cc444b",
+                backgroundColor: "#cc444b",
+                color: "#fff",
                 borderRadius: '999px', 
                 letterSpacing: '0.5px',
-                boxShadow: "0 4px 8px rgba(0, 0, 0, 0.15)",
+                boxShadow: "0 4px 8px rgba(204, 68, 75, 0.15)",
                 transition: "all 0.3s ease",
                 border: "none"
               }}
@@ -70,11 +71,11 @@ const Header = () => {
             <button
               className="btn fw-semibold px-4 py-2"
               style={{ 
-                backgroundColor: "#ffffff",
-                color: "#cc444b",
+                backgroundColor: "#cc444b",
+                color: "#fff",
                 borderRadius: '999px', 
                 letterSpacing: '0.5px',
-                boxShadow: "0 4px 8px rgba(0, 0, 0, 0.15)",
+                boxShadow: "0 4px 8px rgba(204, 68, 75, 0.15)",
                 transition: "all 0.3s ease",
                 border: "none"
               }}

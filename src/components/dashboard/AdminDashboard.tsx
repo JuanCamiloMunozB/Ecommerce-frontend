@@ -2,6 +2,8 @@ import { useState } from 'react';
 import ProductsList from '../products/ProductsList';
 import ProductFilters from '../products/ProductFilters';
 import AddProductModal from '../products/AddProductModal';
+import { Tabs, Tab } from 'react-bootstrap';
+
 
 const PAGE_SIZE = 6;
 
@@ -17,6 +19,7 @@ const AdminDashboard = ({
   const [page, setPage] = useState(0);
   const [activeCategory, setActiveCategory] = useState<number | undefined>(undefined);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [activeTab, setActiveTab] = useState('products');
   const totalPages = Math.ceil(products.length / PAGE_SIZE);
   const paginatedProducts = products.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
@@ -34,93 +37,158 @@ const AdminDashboard = ({
     setPage(0);
   };
 
+  const handleTabChange = (tabKey: string | null) => {
+    if (tabKey) setActiveTab(tabKey);
+  };
+
+  // Estilos para las pestañas
+  const getTabStyle = (tabKey: string) => {
+    return {
+      color: activeTab === tabKey ? "#cc444b" : "#333333",
+      fontWeight: activeTab === tabKey ? 600 : 400,
+      padding: "0.75rem 1.25rem",
+      display: "flex",
+      alignItems: "center",
+      transition: "all 0.2s ease"
+    };
+  };
+  
+  // Estilo para el contenedor de pestañas
+  const tabsContainerStyle = {
+    borderBottom: "1px solid #eee",
+    position: "relative" as "relative" 
+  };
+
   return (
-    <div className="row" style={{ backgroundColor: "#ffffff" }}>
-      <aside className="col-md-3 p-0">
-        <ProductFilters 
-          title="Filtrar productos"
-          filters={filters}
-          categories={categories}
-          activeCategory={activeCategory}
-          availabilities={availabilities}
-          handleInputChange={handleInputChange}
-          handleCategoryClick={handleCategoryClick}
-        />
-      </aside>
-
-      <main className="col-md-9 p-4" style={{ backgroundColor: "#ffffff" }}>
-        <div className="d-flex justify-content-between align-items-center mb-4">
-          <h4 style={{ color: "#cc444b", fontWeight: "600" }}>
-            Catálogo de productos
-          </h4>
-          <button 
-            className="btn" 
-            style={{
-              backgroundColor: "#cc444b",
-              color: "#ffffff",
-              borderRadius: '4px',
-              boxShadow: "0 2px 4px rgba(204, 68, 75, 0.25)",
-              transition: "all 0.2s ease"
-            }}
-            onClick={() => setShowAddModal(true)}
-          >
-            <i className="bi bi-plus-circle me-2"></i>
-            Agregar producto
-          </button>
-        </div>
-        
-        <ProductsList 
-          products={paginatedProducts}
-          isAdmin
-          refreshProducts={refreshProducts}
-          categories={categories}
-          availabilities={availabilities}
-        />
-
-        <div className="mt-4 d-flex justify-content-center gap-3">
-          <button 
-            className="btn" 
-            style={{
-              border: "1px solid #cc444b",
-              color: page === 0 ? "#bbbbbb" : "#cc444b",
-              backgroundColor: "#ffffff",
-              borderColor: page === 0 ? "#dddddd" : "#cc444b",
-              transition: "all 0.2s ease"
-            }}
-            onClick={() => setPage(page - 1)} 
-            disabled={page === 0}
-          >
-            <i className="bi bi-chevron-left me-1"></i>
-            Atrás
-          </button>
-          
-          <button 
-            className="btn" 
-            style={{
-              border: "1px solid #cc444b",
-              color: page >= totalPages - 1 ? "#bbbbbb" : "#cc444b",
-              backgroundColor: "#ffffff",
-              borderColor: page >= totalPages - 1 ? "#dddddd" : "#cc444b",
-              transition: "all 0.2s ease"
-            }}
-            onClick={() => setPage(page + 1)} 
-            disabled={page >= totalPages - 1}
-          >
-            Siguiente
-            <i className="bi bi-chevron-right ms-1"></i>
-          </button>
-        </div>
-        
-        {showAddModal && 
-          <AddProductModal 
-            show={showAddModal} 
-            onHide={() => setShowAddModal(false)} 
-            categories={categories}
-            availabilities={availabilities}
-            refreshProducts={refreshProducts}
+    <div className="container-fluid p-0">
+      <div style={tabsContainerStyle}>
+        <Tabs
+          activeKey={activeTab}
+          onSelect={handleTabChange}
+          className="mb-0"
+          variant="tabs"
+        >
+          <Tab 
+            eventKey="products" 
+            title={
+              <span style={getTabStyle("products")}>
+                <i className="bi bi-box-seam me-2"></i>
+                Catálogo de productos
+              </span>
+            }
           />
-        }
-      </main>
+          <Tab 
+            eventKey="reports" 
+            title={
+              <span style={getTabStyle("reports")}>
+                <i className="bi bi-graph-up me-2"></i>
+                Reportes
+              </span>
+            }
+          />
+        </Tabs>
+        {/* Se eliminó el div del indicador de pestaña activa */}
+      </div>
+
+      {activeTab === "products" && (
+        <div className="row mt-4">
+          <div className="col-md-3">
+            <ProductFilters 
+              title="Filtrar productos"
+              filters={filters}
+              categories={categories}
+              activeCategory={activeCategory}
+              availabilities={availabilities}
+              handleInputChange={handleInputChange}
+              handleCategoryClick={handleCategoryClick}
+            />
+          </div>
+
+          <div className="col-md-9">
+            <div className="d-flex justify-content-between align-items-center mb-4">
+              <h4 style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins" }}>
+                Catálogo de productos
+              </h4>
+              <button 
+                className="btn" 
+                style={{
+                  backgroundColor: "#cc444b",
+                  color: "#ffffff",
+                  borderRadius: '4px',
+                  boxShadow: "0 2px 4px rgba(204, 68, 75, 0.25)",
+                  transition: "all 0.2s ease"
+                }}
+                onClick={() => setShowAddModal(true)}
+              >
+                <i className="bi bi-plus-circle me-2"></i>
+                Agregar producto
+              </button>
+            </div>
+            
+            <ProductsList 
+              products={paginatedProducts}
+              isAdmin
+              refreshProducts={refreshProducts}
+              categories={categories}
+              availabilities={availabilities}
+            />
+
+            <div className="mt-4 d-flex justify-content-center gap-3">
+              <button 
+                className="btn" 
+                style={{
+                  border: "1px solid #cc444b",
+                  color: page === 0 ? "#bbbbbb" : "#cc444b",
+                  backgroundColor: "#ffffff",
+                  borderColor: page === 0 ? "#dddddd" : "#cc444b",
+                  transition: "all 0.2s ease"
+                }}
+                onClick={() => setPage(page - 1)} 
+                disabled={page === 0}
+              >
+                <i className="bi bi-chevron-left me-1"></i>
+                Atrás
+              </button>
+              
+              <button 
+                className="btn" 
+                style={{
+                  border: "1px solid #cc444b",
+                  color: page >= totalPages - 1 ? "#bbbbbb" : "#cc444b",
+                  backgroundColor: "#ffffff",
+                  borderColor: page >= totalPages - 1 ? "#dddddd" : "#cc444b",
+                  transition: "all 0.2s ease"
+                }}
+                onClick={() => setPage(page + 1)} 
+                disabled={page >= totalPages - 1}
+              >
+                Siguiente
+                <i className="bi bi-chevron-right ms-1"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "reports" && (
+        <div className="mt-4 p-3">
+          {/* Contenido de la pestaña de reportes */}
+          <h4 style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins"  }}>
+            Dashboard de reportes
+          </h4>
+          <p>El contenido de reportes se mostrará aquí.</p>
+        </div>
+      )}
+      
+      {showAddModal && 
+        <AddProductModal 
+          show={showAddModal} 
+          onHide={() => setShowAddModal(false)} 
+          categories={categories}
+          availabilities={availabilities}
+          refreshProducts={refreshProducts}
+        />
+      }
     </div>
   );
 };
