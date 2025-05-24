@@ -50,7 +50,10 @@ const ClientDashboard = ({
           Catálogo de productos
         </h4>
         
-        <ProductsList products={paginatedProducts} />
+        <ProductsList 
+          products={paginatedProducts}
+          
+        />
 
         <div className="mt-4 d-flex justify-content-center gap-3">
           <button 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ProductsList from '../products/ProductsList';
 import ProductFilters from '../products/ProductFilters';
+import AddProductModal from '../products/AddProductModal';
 
 const PAGE_SIZE = 6;
 
@@ -11,9 +12,11 @@ const AdminDashboard = ({
   filters,
   setFilters,
   setCategoryFilter,
+  refreshProducts,
 }: any) => {
   const [page, setPage] = useState(0);
   const [activeCategory, setActiveCategory] = useState<number | undefined>(undefined);
+  const [showAddModal, setShowAddModal] = useState(false);
   const totalPages = Math.ceil(products.length / PAGE_SIZE);
   const paginatedProducts = products.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
@@ -46,11 +49,33 @@ const AdminDashboard = ({
       </aside>
 
       <main className="col-md-9 p-4" style={{ backgroundColor: "#ffffff" }}>
-        <h4 className="mb-4" style={{ color: "#cc444b", fontWeight: "600" }}>
-          Catálogo de productos
-        </h4>
+        <div className="d-flex justify-content-between align-items-center mb-4">
+          <h4 style={{ color: "#cc444b", fontWeight: "600" }}>
+            Catálogo de productos
+          </h4>
+          <button 
+            className="btn" 
+            style={{
+              backgroundColor: "#cc444b",
+              color: "#ffffff",
+              borderRadius: '4px',
+              boxShadow: "0 2px 4px rgba(204, 68, 75, 0.25)",
+              transition: "all 0.2s ease"
+            }}
+            onClick={() => setShowAddModal(true)}
+          >
+            <i className="bi bi-plus-circle me-2"></i>
+            Agregar producto
+          </button>
+        </div>
         
-        <ProductsList products={paginatedProducts} isAdmin />
+        <ProductsList 
+          products={paginatedProducts}
+          isAdmin
+          refreshProducts={refreshProducts}
+          categories={categories}
+          availabilities={availabilities}
+        />
 
         <div className="mt-4 d-flex justify-content-center gap-3">
           <button 
@@ -85,6 +110,16 @@ const AdminDashboard = ({
             <i className="bi bi-chevron-right ms-1"></i>
           </button>
         </div>
+        
+        {showAddModal && 
+          <AddProductModal 
+            show={showAddModal} 
+            onHide={() => setShowAddModal(false)} 
+            categories={categories}
+            availabilities={availabilities}
+            refreshProducts={refreshProducts}
+          />
+        }
       </main>
     </div>
   );

@@ -27,3 +27,43 @@ export const getFilteredProducts = async (filters: {
   const res = await axiosInstance.get(`/api/products/filter?${params.toString()}`);
   return res.data;
 };
+
+export interface ProductData {
+  name: string;
+  description: string;
+  price: number;
+  imageUrl: string;
+  stock: number;
+  categoryId: number;
+  availabilityId: number;
+}
+
+export const createProduct = async (productData: ProductData) => {
+  try {
+    const response = await axiosInstance.post('api/products', productData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creating product:', error);
+    throw error;
+  }
+};
+
+export const updateProduct = async (id: number, productData: ProductData) => {
+  try {
+    const response = await axiosInstance.put(`api/products/${id}`, productData);
+    return response.data;
+  } catch (error) {
+    console.error('Error updating product:', error);
+    throw error;
+  }
+};
+
+export const deleteProduct = async (id: number) => {
+  try {
+    const response = await axiosInstance.delete(`api/products/${id}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting product:', error);
+    throw error;
+  }
+};

@@ -1,12 +1,14 @@
-import { useAppSelector } from '../../hooks/store';
+import { useAppSelector, useAppDispatch } from '../../hooks/store';
 import ClientDashboard from '../../components/dashboard/ClientDashboard';
 import AdminDashboard from '../../components/dashboard/AdminDashboard';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   getCategories,
   getAvailabilities,
   getFilteredProducts,
 } from '../../services/productService';
+import { setProducts } from '../../store/slices/productsSlice';
+
 
 type Filters = {
   categoryId?: number;
@@ -18,8 +20,9 @@ type Filters = {
 
 const DashboardPage = () => {
   const { roles } = useAppSelector(state => state.user);
-  console.log('Roles:', roles);
-  const [products, setProducts] = useState([]);
+  const dispatch = useAppDispatch();
+  const products = useAppSelector(state => state.products.list);
+
   const [categories, setCategories] = useState([]);
   const [availabilities, setAvailabilities] = useState([]);
   const [filters, setFilters] = useState<Filters>({
@@ -29,6 +32,11 @@ const DashboardPage = () => {
     maxPrice: '',
     name: '',
   });
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  const refreshProducts = useCallback(() => {
+    setRefreshTrigger(prev => prev + 1);
+  }, []);
 
   useEffect(() => {
     const fetchFilters = async () => {
@@ -49,14 +57,15 @@ const DashboardPage = () => {
         minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
         maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
       });
-      setProducts(data);
+      dispatch(setProducts(data));
     };
     fetchProducts();
-  }, [filters]);
+  }, [filters, refreshTrigger, dispatch]);
 
   const setCategoryFilter = (categoryId?: number) =>
     setFilters(prev => ({ ...prev, categoryId }));
 
+  console.log('products', products);
   return (
     <div className="container-fluid">
       {roles.includes('admin') ? (
@@ -67,6 +76,7 @@ const DashboardPage = () => {
           filters={filters}
           setFilters={setFilters}
           setCategoryFilter={setCategoryFilter}
+          refreshProducts={refreshProducts}
         />
       ) : (
         <ClientDashboard

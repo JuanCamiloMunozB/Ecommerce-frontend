@@ -19,8 +19,9 @@ const AppRouter = () => {
       </Route>
 
       {/* Rutas protegidas solo para admin */}
-      {/* <Route element={<PrivateRoute allowedRoles={['admin']} />}>
-      </Route> */}
+      <Route element={<PrivateRoute allowedRoles={['admin']} />}>
+        
+      </Route>
 
       {/* Ruta 404 */}
       <Route path="*" element={<div>Página no encontrada</div>} />

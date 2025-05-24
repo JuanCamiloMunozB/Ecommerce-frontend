@@ -23,15 +23,15 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({
     <div className="h-100 p-4" style={{ 
       backgroundColor: "#ffffff", 
       borderRight: "1px solid #ffebec",
-      minHeight: "calc(100vh - 56px)" // Adjust this value based on your header height
+      minHeight: "calc(100vh - 56px)"
     }}>
       <h4 className="section-title mb-4 pb-2 border-bottom">
-        <span style={{ color: "#cc444b", fontWeight: 600 }}>{title}</span>
+        <span style={{ color: "#cc444b", fontWeight: 800, fontFamily:'Poppins' }}>{title}</span>
       </h4>
 
       {/* Category Selection */}
       <div className="mb-4">
-        <h5 className="mb-3 fw-bold" style={{ color: "#cc444b" }}>
+        <h5 className="mb-3 fw-bold" style={{ color: "#cc444b", fontFamily:'Poppins'  }}>
           <i className="bi bi-list me-2"></i>
           Categorías
         </h5>
@@ -73,13 +73,13 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({
       </div>
 
       <div className="my-4 border-top pt-4">
-        <h5 className="mb-3 fw-bold" style={{ color: "#cc444b" }}>
+        <h5 className="mb-3 fw-bold" style={{ color: "#cc444b", fontFamily:'Poppins'  }}>
           <i className="bi bi-funnel me-2"></i>
           Filtros
         </h5>
       
         {/* Name Filter */}
-        <div className="mb-3">
+        {/* <div className="mb-3">
           <label className="form-label small" style={{ color: "#cc444b" }}>Nombre del producto</label>
           <div className="input-group">
             <span className="input-group-text bg-white border-end-0">
@@ -97,7 +97,7 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({
               onBlur={(e) => e.target.style.boxShadow = ""}
             />
           </div>
-        </div>
+        </div> */}
       
         {/* Price Range */}
         <div className="mb-3">
