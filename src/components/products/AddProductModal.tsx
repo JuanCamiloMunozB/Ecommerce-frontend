@@ -1,14 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Alert } from 'react-bootstrap';
 import { createProduct } from '../../services/productService';
-
-interface AddProductModalProps {
-    show: boolean;
-    onHide: () => void;
-    categories: any[];
-    availabilities: any[];
-    refreshProducts: () => void;
-}
+import type { AddProductModalProps } from '../../types/interfaces';
 
 const AddProductModal: React.FC<AddProductModalProps> = ({ 
     show, 

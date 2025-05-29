@@ -1,19 +1,13 @@
 import ProductItem from './ProductItem';
-
-interface ProductsListProps {
-  products: any[];
-  isAdmin?: boolean;
-  refreshProducts?: () => void;
-  categories?: any[];
-  availabilities?: any[];
-}
+import type { ProductsListProps } from '../../types/interfaces';
 
 const ProductsList = ({ 
   products, 
   isAdmin, 
   refreshProducts,
   categories,
-  availabilities
+  availabilities,
+  refreshCart
 }: ProductsListProps) => {
   if (products.length === 0) {
     return (
@@ -34,6 +28,7 @@ const ProductsList = ({
             refreshProducts={refreshProducts}
             categories={categories}
             availabilities={availabilities}
+            refreshCart={refreshCart}
           />
         </div>
       ))}

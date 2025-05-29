@@ -1,4 +1,5 @@
 import axiosInstance from './axiosService';
+import type { Product } from '../types/interfaces';
 
 export const getCategories = async () => {
   const res = await axiosInstance.get('/api/categories');
@@ -64,6 +65,16 @@ export const deleteProduct = async (id: number) => {
     return response.data;
   } catch (error) {
     console.error('Error deleting product:', error);
+    throw error;
+  }
+};
+
+export const getProductById = async (id: number): Promise<Product> => {
+  try {
+    const response = await axiosInstance.get<Product>(`/api/products/${id}`);
+    return response.data;
+  } catch (error) {
+    console.error(`Error fetching product with ID ${id}:`, error);
     throw error;
   }
 };

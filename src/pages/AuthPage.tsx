@@ -1,10 +1,9 @@
-// src/pages/tsx/AuthPage.tsx
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { loginUser, registerUser } from '../../services/authService';
-import { useAppDispatch } from '../../hooks/store';
-import { setToken } from '../../store/slices/userSlice';
-import '../css/AuthPage.css';
+import { loginUser, registerUser } from '../services/authService';
+import { useAppDispatch } from '../hooks/store';
+import { setToken } from '../store/slices/userSlice';
+import '../styles/AuthPage.css';
 
 const AuthPage = () => {
   const [isRegister, setIsRegister] = useState(false);

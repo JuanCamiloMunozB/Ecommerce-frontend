@@ -1,7 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import ProductsList from '../products/ProductsList';
 import ProductFilters from '../products/ProductFilters';
+import CartList from '../cart/CartList';
 import { Tabs, Tab } from 'react-bootstrap';
+import { useAppDispatch, useAppSelector } from '../../hooks/store';
+import { getMyCart } from '../../services/cartService';
+import { setCartItems, setCartLoading, setCartError } from '../../store/slices/cartSlice';
+import type { ClientDashboardProps } from '../../types/interfaces';
 
 const PAGE_SIZE = 6;
 
@@ -12,19 +17,39 @@ const ClientDashboard = ({
   filters,
   setFilters,
   setCategoryFilter,
-}: any) => {
+}: ClientDashboardProps) => {
   const [page, setPage] = useState(0);
   const [activeCategory, setActiveCategory] = useState<number | undefined>(undefined);
   const [activeTab, setActiveTab] = useState('products');
   const totalPages = Math.ceil(products.length / PAGE_SIZE);
   const paginatedProducts = products.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  
+  const dispatch = useAppDispatch();
+  const cartTotalItems = useAppSelector(state => state.cart.totalItems);
+
+  const fetchCart = useCallback(async () => {
+    dispatch(setCartLoading(true));
+    try {
+      const cartData = await getMyCart();
+      dispatch(setCartItems(cartData || []));
+    } catch (error) {
+      console.error('Error fetching cart:', error);
+      dispatch(setCartError('Error al cargar el carrito'));
+    } finally {
+      dispatch(setCartLoading(false));
+    }
+  }, [dispatch]);
+
+  useEffect(() => {
+    fetchCart();
+  }, [fetchCart]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFilters((prev: any) => ({
-      ...prev,
+    setFilters({
+      ...filters,
       [e.target.name]: e.target.value || undefined,
-    }));
-    setPage(0); // Reset page on filter change
+    });
+    setPage(0);
   };
 
   const handleCategoryClick = (categoryId?: number) => {
@@ -52,7 +77,7 @@ const ClientDashboard = ({
   // Estilo para el contenedor de pestañas
   const tabsContainerStyle = {
     borderBottom: "1px solid #eee",
-    position: "relative" as "relative" 
+    position: "relative" as const
   };
 
   return (
@@ -70,6 +95,20 @@ const ClientDashboard = ({
               <span style={getTabStyle("products")}>
                 <i className="bi bi-shop me-2"></i>
                 Catálogo de productos
+              </span>
+            }
+          />
+          <Tab 
+            eventKey="cart" 
+            title={
+              <span style={getTabStyle("cart")}>
+                <i className="bi bi-cart me-2"></i>
+                Mi carrito
+                {cartTotalItems > 0 && (
+                  <span className="badge rounded-pill ms-2" style={{ backgroundColor: "#cc444b" }}>
+                    {cartTotalItems}
+                  </span>
+                )}
               </span>
             }
           />
@@ -104,7 +143,10 @@ const ClientDashboard = ({
               Catálogo de productos
             </h4>
             
-            <ProductsList products={paginatedProducts} />
+            <ProductsList 
+              products={paginatedProducts} 
+              refreshCart={fetchCart}
+            />
 
             <div className="mt-4 d-flex justify-content-center gap-3">
               <button 
@@ -143,14 +185,24 @@ const ClientDashboard = ({
         </div>
       )}
 
+      {activeTab === "cart" && (
+        <div className="row mt-4">
+          <div className="col-md-9 mx-auto">
+            <h4 className="mb-4" style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins" }}>
+              Mi carrito de compras
+            </h4>
+            <CartList refreshCart={fetchCart} />
+          </div>
+        </div>
+      )}
+
       {activeTab === "orders" && (
         <div className="mt-4 p-3">
           {/* Contenido de la pestaña de órdenes activas */}
           <h4 style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins" }}>
             Mis órdenes activas
           </h4>
-          
-          
+          <p>El historial de tus órdenes aparecerá aquí.</p>
         </div>
       )}
     </div>

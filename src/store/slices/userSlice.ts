@@ -1,11 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-
-interface UserState {
-  token: string | null;
-  isAuthenticated: boolean;
-  roles: string[];
-}
+import type { UserState } from '../../types/interfaces';
 
 // Función para decodificar el token y extraer los roles
 function decodeTokenRoles(token: string | null): string[] {

@@ -1,8 +1,8 @@
 import { Route, Routes } from 'react-router-dom';
 import PrivateRoute from './PrivateRoute';
-import HomePage from '../pages/tsx/HomePage';
-import AuthPage from '../pages/tsx/AuthPage';
-import DashboardPage from '../pages/tsx/DashboardPage';
+import HomePage from '../pages/HomePage';
+import AuthPage from '../pages/AuthPage';
+import DashboardPage from '../pages/DashboardPage';
 
 
 const AppRouter = () => {

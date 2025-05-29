@@ -1,20 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-
-interface Product {
-  id: number;
-  name: string;
-  description: string;
-  price: number;
-  imageUrl: string;
-  stock: number;
-  categoryId: number;
-  availabilityId: number;
-}
-
-interface ProductsState {
-  list: Product[];
-}
+import type { Product, ProductsState } from '../../types/interfaces';
 
 const initialState: ProductsState = {
   list: [],

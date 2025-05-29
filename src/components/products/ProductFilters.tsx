@@ -1,14 +1,4 @@
-import React from 'react';
-
-interface ProductFiltersProps {
-  title: string;
-  filters: any;
-  categories: any[];
-  activeCategory: number | undefined;
-  availabilities: any[];
-  handleInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
-  handleCategoryClick: (categoryId?: number) => void;
-}
+import type { ProductFiltersProps } from "../../types/interfaces";
 
 const ProductFilters: React.FC<ProductFiltersProps> = ({
   title,

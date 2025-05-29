@@ -1,15 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Button, Alert } from 'react-bootstrap';
 import { updateProduct } from '../../services/productService';
+import type { EditProductModalProps } from '../../types/interfaces';
 
-interface EditProductModalProps {
-  showEditModal: boolean;
-  setShowEditModal: (show: boolean) => void;
-  product: any;
-  categories?: any[];
-  availabilities?: any[];
-  refreshProducts?: () => void;
-}
 
 const EditProductModal: React.FC<EditProductModalProps> = ({
   showEditModal,

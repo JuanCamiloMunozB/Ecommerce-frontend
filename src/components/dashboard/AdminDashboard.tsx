@@ -3,7 +3,7 @@ import ProductsList from '../products/ProductsList';
 import ProductFilters from '../products/ProductFilters';
 import AddProductModal from '../products/AddProductModal';
 import { Tabs, Tab } from 'react-bootstrap';
-
+import type { AdminDashboardProps } from '../../types/interfaces';
 
 const PAGE_SIZE = 6;
 
@@ -15,7 +15,7 @@ const AdminDashboard = ({
   setFilters,
   setCategoryFilter,
   refreshProducts,
-}: any) => {
+}: AdminDashboardProps) => {
   const [page, setPage] = useState(0);
   const [activeCategory, setActiveCategory] = useState<number | undefined>(undefined);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -24,10 +24,10 @@ const AdminDashboard = ({
   const paginatedProducts = products.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFilters((prev: any) => ({
-      ...prev,
+    setFilters({
+      ...filters,
       [e.target.name]: e.target.value || undefined,
-    }));
+    });
     setPage(0); // Reset page on filter change
   };
 
@@ -56,7 +56,7 @@ const AdminDashboard = ({
   // Estilo para el contenedor de pestañas
   const tabsContainerStyle = {
     borderBottom: "1px solid #eee",
-    position: "relative" as "relative" 
+    position: "relative" as const
   };
 
   return (

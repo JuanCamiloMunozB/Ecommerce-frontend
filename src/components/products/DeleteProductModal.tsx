@@ -1,12 +1,5 @@
 import { Modal, Button } from 'react-bootstrap';
-
-type DeleteProductModalProps = {
-  showDeleteModal: boolean;
-  setShowDeleteModal: (show: boolean) => void;
-  product: { name: string };
-  handleConfirmDelete: () => void;
-  isDeleting: boolean;
-};
+import type { DeleteProductModalProps } from '../../types/interfaces';
 
 const DeleteProductModal = ({
   showDeleteModal,

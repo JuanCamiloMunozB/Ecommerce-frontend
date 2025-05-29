@@ -1,22 +1,14 @@
-import { useAppSelector, useAppDispatch } from '../../hooks/store';
-import ClientDashboard from '../../components/dashboard/ClientDashboard';
-import AdminDashboard from '../../components/dashboard/AdminDashboard';
+import { useAppSelector, useAppDispatch } from '../hooks/store';
+import ClientDashboard from '../components/dashboard/ClientDashboard';
+import AdminDashboard from '../components/dashboard/AdminDashboard';
 import { useCallback, useEffect, useState } from 'react';
 import {
   getCategories,
   getAvailabilities,
   getFilteredProducts,
-} from '../../services/productService';
-import { setProducts } from '../../store/slices/productsSlice';
-
-
-type Filters = {
-  categoryId?: number;
-  availabilityId?: number;
-  minPrice: string;
-  maxPrice: string;
-  name: string;
-};
+} from '../services/productService';
+import { setProducts } from '../store/slices/productsSlice';
+import type { ProductFilters } from '../types/interfaces';
 
 const DashboardPage = () => {
   const { roles } = useAppSelector(state => state.user);
@@ -25,7 +17,7 @@ const DashboardPage = () => {
 
   const [categories, setCategories] = useState([]);
   const [availabilities, setAvailabilities] = useState([]);
-  const [filters, setFilters] = useState<Filters>({
+  const [filters, setFilters] = useState<ProductFilters>({
     categoryId: undefined,
     availabilityId: undefined,
     minPrice: '',

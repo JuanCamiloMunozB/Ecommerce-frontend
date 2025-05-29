@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import dragonImage from '../../assets/images/dragon.jpg';
-import ogreImage from '../../assets/images/ogre.jpg';
-import monopolyImage from '../../assets/images/monopoly.jpg';
-import '../css/HomePage.css';
+import dragonImage from '../assets/images/dragon.jpg';
+import ogreImage from '../assets/images/ogre.jpg';
+import monopolyImage from '../assets/images/monopoly.jpg';
+import '../styles/HomePage.css';
 
 const HomePage = () => {
   return (

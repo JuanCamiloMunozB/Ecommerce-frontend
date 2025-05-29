@@ -3,20 +3,19 @@ import { deleteProduct } from '../../services/productService';
 import { Alert } from 'react-bootstrap';
 import DeleteProductModal from './DeleteProductModal';
 import EditProductModal from './EditProductModal';
+import AddToCartButton from './AddToCartButton';
+import type { ProductItemProps } from '../../types/interfaces';
+
+
 
 const ProductItem = ({ 
   product, 
   isAdmin, 
   refreshProducts,
   categories,
-  availabilities 
-}: { 
-  product: any; 
-  isAdmin?: boolean;
-  refreshProducts?: () => void;
-  categories?: any[];
-  availabilities?: any[];
-}) => {
+  availabilities,
+  refreshCart
+}: ProductItemProps) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -68,7 +67,7 @@ const ProductItem = ({
           <p className="fw-bold">${product.price.toLocaleString()}</p>
           <p className="text-muted">Stock: {product.stock}</p>
 
-          {isAdmin && (
+          {isAdmin ? (
             <div className="mt-3 d-flex justify-content-between">
               <button 
                 className="btn btn-sm" 
@@ -93,6 +92,15 @@ const ProductItem = ({
                 <i className="bi bi-trash me-1"></i>
                 Eliminar
               </button>
+            </div>
+          ) : (
+            <div className="mt-3">
+              {refreshCart && (
+                <AddToCartButton 
+                  productId={product.id} 
+                  refreshCart={refreshCart}
+                />
+              )}
             </div>
           )}
         </div>
