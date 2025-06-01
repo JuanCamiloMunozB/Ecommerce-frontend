@@ -1,6 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import type { UserState } from '../../types/interfaces';
+import type { UserState, UserProfile } from '../../types/interfaces';
 
 // Función para decodificar el token y extraer los roles
 function decodeTokenRoles(token: string | null): string[] {
@@ -26,6 +26,7 @@ const initialState: UserState = {
   token: tokenFromStorage,
   isAuthenticated: !!tokenFromStorage,
   roles: rolesFromToken,
+  profile: null,
 };
 
 export const userSlice = createSlice({
@@ -42,10 +43,18 @@ export const userSlice = createSlice({
       state.token = null;
       state.isAuthenticated = false;
       state.roles = [];
+      state.profile = null;
       localStorage.removeItem('jwt');
+      localStorage.removeItem('userId');
     },
+    setUserProfile: (state, action: PayloadAction<UserProfile>) => {
+      state.profile = action.payload;
+    },
+    clearUserProfile: (state) => {
+      state.profile = null;
+    }
   },
 });
 
-export const { setToken, clearToken } = userSlice.actions;
+export const { setToken, clearToken, setUserProfile } = userSlice.actions;
 export default userSlice.reducer;

@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loginUser, registerUser } from '../services/authService';
+import { getUserProfile } from '../services/userProfileService';
 import { useAppDispatch } from '../hooks/store';
-import { setToken } from '../store/slices/userSlice';
+import { setToken, setUserProfile } from '../store/slices/userSlice';
+import axiosInstance from '../services/axiosService'
+import { addTokenInterceptor } from '../services/axiosService';
 import '../styles/AuthPage.css';
 
 const AuthPage = () => {
@@ -41,6 +44,18 @@ const AuthPage = () => {
       } else {
         const resp = await loginUser(loginData);
         dispatch(setToken(resp.jwt));
+        addTokenInterceptor(axiosInstance)
+
+        localStorage.setItem('userId', resp.id.toString());
+
+        try {
+          const profile = await getUserProfile(resp.id);
+          dispatch(setUserProfile(profile));
+        }catch (err) {
+          console.error('Error fetching user profile:', err);
+          setMessage('Error al obtener el perfil de usuario.');
+          return;
+        }
         navigate('/dashboard');
       }
     } catch (err: any) {

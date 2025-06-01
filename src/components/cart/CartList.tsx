@@ -5,6 +5,7 @@ import { Button, Alert } from 'react-bootstrap';
 import { clearCart as clearCartApi } from '../../services/cartService';
 import { clearCart } from '../../store/slices/cartSlice';
 import { useAppDispatch } from '../../hooks/store';
+import CheckoutForm from '../order/CheckoutForm';
 
 interface CartListProps {
   refreshCart: () => void;
@@ -14,6 +15,7 @@ const CartList: React.FC<CartListProps> = ({ refreshCart }) => {
   const { items, totalAmount, loading, error } = useAppSelector(state => state.cart);
   const dispatch = useAppDispatch();
   const [isClearing, setIsClearing] = React.useState(false);
+  const [showCheckoutForm, setShowCheckoutForm] = React.useState(false);
   const [checkoutStatus, setCheckoutStatus] = React.useState<{ success?: boolean; message: string } | null>(null);
 
   const handleClearCart = async () => {
@@ -31,12 +33,12 @@ const CartList: React.FC<CartListProps> = ({ refreshCart }) => {
     }
   };
 
-  const handleCheckout = async () => {
-    // Simulación de checkout
+  const handleCheckout = () => {
+    setShowCheckoutForm(true);
+  };
+
+  const handleCheckoutSuccess = async () => {
     setCheckoutStatus({ success: true, message: 'Compra realizada con éxito. Gracias por tu pedido.' });
-    
-    // En una implementación real, aquí iría la llamada al API para procesar el pago
-    // await processPayment();
     
     // Limpiar carrito después de checkout exitoso
     try {
@@ -143,6 +145,13 @@ const CartList: React.FC<CartListProps> = ({ refreshCart }) => {
           Proceder al pago
         </Button>
       </div>
+
+      <CheckoutForm 
+        show={showCheckoutForm}
+        onHide={() => setShowCheckoutForm(false)}
+        totalAmount={totalAmount}
+        onCheckoutSuccess={handleCheckoutSuccess}
+      />
     </div>
   );
 };

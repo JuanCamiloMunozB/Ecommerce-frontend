@@ -50,23 +50,6 @@ const Header = () => {
               <i className="bi bi-house-door me-1"></i>
               Inicio
             </Link>
-            
-            <Link
-              to="/profile"
-              className="btn fw-semibold px-4 py-2"
-              style={{ 
-                backgroundColor: "#cc444b",
-                color: "#fff",
-                borderRadius: '999px', 
-                letterSpacing: '0.5px',
-                boxShadow: "0 4px 8px rgba(204, 68, 75, 0.15)",
-                transition: "all 0.3s ease",
-                border: "none"
-              }}
-            >
-              <i className="bi bi-person me-1"></i>
-              Mi perfil
-            </Link>
 
             <button
               className="btn fw-semibold px-4 py-2"

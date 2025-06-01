@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import ProductsList from '../products/ProductsList';
 import ProductFilters from '../products/ProductFilters';
 import CartList from '../cart/CartList';
+import OrdersList from '../order/OrderList';
 import { Tabs, Tab } from 'react-bootstrap';
 import { useAppDispatch, useAppSelector } from '../../hooks/store';
 import { getMyCart } from '../../services/cartService';
@@ -121,6 +122,15 @@ const ClientDashboard = ({
               </span>
             }
           />
+          <Tab
+            eventKey="profile" 
+            title={
+              <span style={getTabStyle("profile")}>
+                <i className="bi bi-person me-2"></i>
+                Mi perfil
+              </span>
+            }
+          />
         </Tabs>
       </div>
 
@@ -197,12 +207,23 @@ const ClientDashboard = ({
       )}
 
       {activeTab === "orders" && (
+        <div className="row mt-4">
+          <div className="col-12">
+            <h4 className="mb-4" style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins" }}>
+              Mis órdenes
+            </h4>
+            <OrdersList />
+          </div>
+        </div>
+      )}
+
+      {activeTab === "profile" && (
         <div className="mt-4 p-3">
-          {/* Contenido de la pestaña de órdenes activas */}
+          {/* Contenido de la pestaña de perfil */}
           <h4 style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins" }}>
-            Mis órdenes activas
+            Mi perfil
           </h4>
-          <p>El historial de tus órdenes aparecerá aquí.</p>
+          <p>La información de tu perfil aparecerá aquí.</p>
         </div>
       )}
     </div>

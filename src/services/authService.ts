@@ -12,7 +12,12 @@ interface LoginData {
   password: string;
 }
 
-export const loginUser = async (data: LoginData): Promise<{ jwt: string }> => {
+interface LoginResponse {
+  jwt: string;
+  id: number;
+}
+
+export const loginUser = async (data: LoginData): Promise<LoginResponse> => {
   const response = await axiosInstance.post('/api/auth/login', data);
   return response.data;
 };

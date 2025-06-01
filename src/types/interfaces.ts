@@ -155,4 +155,64 @@ export interface UserState {
   token: string | null;
   isAuthenticated: boolean;
   roles: string[];
+  profile: UserProfile | null;
+}
+
+export interface UserProfile {
+  id: number;
+  username: string;
+  email: string;
+  password: string;
+  address: string;
+  shoppingCartId: number;
+  notificationsIds: number[];
+  ordersIds: number[];
+  rolesIds: number[];
+}
+
+export interface Order {
+  id: number;
+  orderDate: string;
+  totalPrice: number;
+  userId: number;
+  paymentMethodId: number;
+  shippingOptionId: number;
+  products: OrderProduct[];
+}
+
+export interface OrderProduct {
+  id: number;
+  quantity: number;
+  name?: string;
+  price?: number;
+  imageUrl?: string;
+}
+
+export interface CreateOrderRequest {
+  orderDate: string;
+  totalPrice: number;
+  userId: number;
+  paymentMethodId: number;
+  shippingOptionId: number;
+  products: {
+    id: number;
+    quantity: number;
+  }[];
+}
+
+export interface OrderStatus {
+  orderId: number;
+  deliveryStatusId: number;
+  date: string;
+  statusName?: string;
+}
+
+export interface DeliveryStatus {
+  id: number;
+  name: string;
+}
+
+export interface OrderWithStatus extends Order {
+  currentStatus?: DeliveryStatus;
+  statusHistory?: OrderStatus[];
 }
