@@ -25,7 +25,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
-  const { profile } = useAppSelector(state => state.user); // Cambio aquí
+  const { profile } = useAppSelector(state => state.user); 
   const { items } = useAppSelector(state => state.cart);
   const { createOrderLoading, createOrderError } = useAppSelector(state => state.orders);
   
@@ -49,7 +49,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
     setLoading(true);
     setError(null);
     try {
-      if (!profile?.id) { // Cambio aquí
+      if (!profile?.id) { 
         setError('No se pudo obtener la información del usuario');
         return;
       }
@@ -93,7 +93,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
       return;
     }
 
-    if (!profile?.id) { // Cambio aquí
+    if (!profile?.id) { 
       setError('No se pudo obtener la información del usuario');
       return;
     }
@@ -109,7 +109,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
     const orderData: CreateOrderRequest = {
       orderDate: new Date().toISOString().split('T')[0], // Formato YYYY-MM-DD
       totalPrice: totalAmount + selectedShippingPrice,
-      userId: profile.id, // Cambio aquí
+      userId: profile.id, 
       paymentMethodId: parseInt(formData.paymentMethodId),
       shippingOptionId: parseInt(formData.shippingOptionId),
       products: items.map(item => ({
@@ -121,7 +121,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
     try {
       await dispatch(createOrder(orderData)).unwrap();
       // Refresh orders after creating a new one
-      dispatch(fetchUserOrders(profile.id)); // Cambio aquí
+      dispatch(fetchUserOrders(profile.id)); 
       // Call success callback
       onCheckoutSuccess();
       onHide();

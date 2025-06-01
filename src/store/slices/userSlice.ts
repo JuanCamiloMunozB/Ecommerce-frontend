@@ -18,14 +18,10 @@ function decodeTokenRoles(token: string | null): string[] {
   }
 }
 
-// Intentar recuperar el token desde localStorage
-const tokenFromStorage = localStorage.getItem('jwt');
-const rolesFromToken = decodeTokenRoles(tokenFromStorage);
-
 const initialState: UserState = {
-  token: tokenFromStorage,
-  isAuthenticated: !!tokenFromStorage,
-  roles: rolesFromToken,
+  token: null,
+  isAuthenticated: false,
+  roles: [],
   profile: null,
 };
 
@@ -36,25 +32,32 @@ export const userSlice = createSlice({
     setToken: (state, action: PayloadAction<string>) => {
       state.token = action.payload;
       state.isAuthenticated = true;
-      localStorage.setItem('jwt', action.payload);
       state.roles = decodeTokenRoles(action.payload);
+      // NO localStorage - Redux Persist maneja todo
     },
     clearToken: (state) => {
       state.token = null;
       state.isAuthenticated = false;
       state.roles = [];
       state.profile = null;
-      localStorage.removeItem('jwt');
-      localStorage.removeItem('userId');
+      // NO localStorage - Redux Persist maneja todo
     },
     setUserProfile: (state, action: PayloadAction<UserProfile>) => {
       state.profile = action.payload;
+      // NO localStorage - Redux Persist maneja todo
     },
     clearUserProfile: (state) => {
       state.profile = null;
+    },
+    rehydrateUser: (state) => {
+      if (state.token) {
+        state.isAuthenticated = true;
+        state.roles = decodeTokenRoles(state.token);
+        // NO localStorage - Solo actualizar el estado Redux
+      }
     }
   },
 });
 
-export const { setToken, clearToken, setUserProfile } = userSlice.actions;
+export const { setToken, clearToken, setUserProfile, clearUserProfile, rehydrateUser } = userSlice.actions;
 export default userSlice.reducer;

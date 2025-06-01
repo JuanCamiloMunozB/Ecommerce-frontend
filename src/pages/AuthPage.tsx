@@ -39,32 +39,31 @@ const AuthPage = () => {
       if (isRegister) {
         const resp = await registerUser(regData);
         setMessage(resp.message);
-        // Después de 1.5s volvemos al login
         setTimeout(handleSwitch, 1500);
       } else {
         const resp = await loginUser(loginData);
         dispatch(setToken(resp.jwt));
-        addTokenInterceptor(axiosInstance)
-
-        localStorage.setItem('userId', resp.id.toString());
-
+        addTokenInterceptor(axiosInstance);
+        
         try {
           const profile = await getUserProfile(resp.id);
           dispatch(setUserProfile(profile));
-        }catch (err) {
+        } catch (err) {
           console.error('Error fetching user profile:', err);
           setMessage('Error al obtener el perfil de usuario.');
           return;
         }
+        
         navigate('/dashboard');
       }
     } catch (err: any) {
-      setMessage(err.response?.data?.message || 'Error en la operación.');
+      setMessage(err.response?.data?.message || 'Error en la operación');
     } finally {
       setLoading(false);
     }
   };
 
+  // ...resto del componente igual
   return (
     <div className={`auth-container ${isRegister ? 'register-active' : ''}`}>
       {/* Panel de mensaje */}
