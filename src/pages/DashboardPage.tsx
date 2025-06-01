@@ -9,6 +9,8 @@ import {
 } from '../services/productService';
 import { setProducts } from '../store/slices/productsSlice';
 import type { ProductFilters } from '../types/interfaces';
+import Header from '../components/common/Header';
+import Footer from '../components/common/Footer';
 
 const DashboardPage = () => {
   const { roles, token } = useAppSelector(state => state.user);
@@ -79,28 +81,34 @@ const DashboardPage = () => {
 
   console.log('products', products);
   return (
-    <div className="container-fluid">
-      {roles.includes('admin') ? (
-        <AdminDashboard
-          products={products}
-          categories={categories}
-          availabilities={availabilities}
-          filters={filters}
-          setFilters={setFilters}
-          setCategoryFilter={setCategoryFilter}
-          refreshProducts={refreshProducts}
-        />
-      ) : (
-        <ClientDashboard
-          products={products}
-          categories={categories}
-          availabilities={availabilities}
-          filters={filters}
-          setFilters={setFilters}
-          setCategoryFilter={setCategoryFilter}
-        />
-      )}
-    </div>
+    <>
+      <Header />
+      <main className="flex-grow-1 py-4">
+        <div className="container-fluid">
+          {roles.includes('admin') ? (
+            <AdminDashboard
+              products={products}
+              categories={categories}
+              availabilities={availabilities}
+              filters={filters}
+              setFilters={setFilters}
+              setCategoryFilter={setCategoryFilter}
+              refreshProducts={refreshProducts}
+            />
+          ) : (
+            <ClientDashboard
+              products={products}
+              categories={categories}
+              availabilities={availabilities}
+              filters={filters}
+              setFilters={setFilters}
+              setCategoryFilter={setCategoryFilter}
+            />
+          )}
+        </div>
+      </main>
+      <Footer />
+    </>
   );
 };
 
