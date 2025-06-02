@@ -33,7 +33,6 @@ export const getUserOrders = async (userId: number): Promise<Order[]> => {
   return response.data;
 };
 
-// Nuevas funciones para manejar estados
 export const getOrderStatusHistory = async (orderId: number): Promise<OrderStatus[]> => {
   const response = await axiosInstance.get(`/api/orders-status/order/${orderId}`);
   return response.data;
@@ -43,13 +42,22 @@ export const getDeliveryStatus = async (deliveryStatusId: number): Promise<Deliv
   const response = await axiosInstance.get(`/api/delivery-statuses/${deliveryStatusId}`);
   return response.data;
 };
+export const getPaymentMethodById = async (paymentMethodId: number): Promise<PaymentMethod> => {
+  const response = await axiosInstance.get(`/api/payment-methods/${paymentMethodId}`);
+  return response.data;
+};
+
+export const getShippingOptionById = async (shippingOptionId: number): Promise<ShippingOption> => {
+  const response = await axiosInstance.get(`/api/shipping-options/${shippingOptionId}`);
+  return response.data;
+};
 
 export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWithStatus[]> => {
   try {
     const orders = await getUserOrders(userId);
     
     const ordersWithStatus = await Promise.all(
-      orders.map(async (order) => {
+      orders.map(async (order): Promise<OrderWithStatus> => {
         try {
           // Obtener información completa de productos
           const productsWithDetails = await Promise.all(
@@ -57,7 +65,8 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
               try {
                 const productDetails = await getProductById(product.id);
                 return {
-                  ...product,
+                  id: product.id,
+                  quantity: product.quantity,
                   name: productDetails.name,
                   price: productDetails.price,
                   imageUrl: productDetails.imageUrl
@@ -65,13 +74,24 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
               } catch (error) {
                 console.error(`Error fetching product ${product.id}:`, error);
                 return {
-                  ...product,
+                  id: product.id,
+                  quantity: product.quantity,
                   name: `Producto #${product.id}`,
-                  price: 0
+                  price: 0,
+                  imageUrl: ''
                 };
               }
             })
           );
+
+          // Obtener información de pago y envío
+          const [paymentMethod, shippingOption] = await Promise.all([
+            getPaymentMethodById(order.paymentMethodId).catch(() => ({ id: order.paymentMethodId, name: 'Método desconocido' })),
+            getShippingOptionById(order.shippingOptionId).catch(() => ({ id: order.shippingOptionId, name: 'Envío desconocido', price: 0 }))
+          ]);
+
+          // Calcular subtotal (total - envío)
+          const subtotal = order.totalPrice - (shippingOption.price || 0);
 
           const statusHistory = await getOrderStatusHistory(order.id);
           
@@ -94,14 +114,21 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
             return {
               ...order,
               products: productsWithDetails,
+              paymentMethod,
+              shippingOption,
+              subtotal,
               currentStatus: deliveryStatus,
-              statusHistory: statusHistoryWithNames
+              statusHistory: statusHistoryWithNames,
+              statusUpdatedDate: latestStatus.date
             };
           }
           
           return {
             ...order,
             products: productsWithDetails,
+            paymentMethod,
+            shippingOption,
+            subtotal,
             currentStatus: { id: 0, name: 'Sin estado' },
             statusHistory: []
           };
@@ -109,6 +136,13 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
           console.error(`Error fetching status for order ${order.id}:`, error);
           return {
             ...order,
+            products: order.products.map(p => ({
+              id: p.id,
+              quantity: p.quantity,
+              name: p.name || `Producto #${p.id}`,
+              price: p.price || 0,
+              imageUrl: p.imageUrl || ''
+            })),
             currentStatus: { id: 0, name: 'Error al cargar estado' },
             statusHistory: []
           };

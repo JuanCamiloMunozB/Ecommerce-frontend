@@ -215,7 +215,22 @@ export interface DeliveryStatus {
   name: string;
 }
 
+export interface PaymentMethod {
+  id: number;
+  name: string;
+}
+
+export interface ShippingOption {
+  id: number;
+  name: string;
+  price: number;
+}
+
 export interface OrderWithStatus extends Order {
   currentStatus?: DeliveryStatus;
   statusHistory?: OrderStatus[];
+  paymentMethod?: PaymentMethod;
+  shippingOption?: ShippingOption;
+  statusUpdatedDate?: string;
+  subtotal?: number;
 }

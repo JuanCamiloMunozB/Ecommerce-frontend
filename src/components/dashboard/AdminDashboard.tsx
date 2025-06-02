@@ -2,6 +2,7 @@ import { useState } from 'react';
 import ProductsList from '../products/ProductsList';
 import ProductFilters from '../products/ProductFilters';
 import AddProductModal from '../products/AddProductModal';
+import UsersManagement from '../admin/UsersManagement';
 import { Tabs, Tab } from 'react-bootstrap';
 import type { AdminDashboardProps } from '../../types/interfaces';
 
@@ -78,6 +79,15 @@ const AdminDashboard = ({
             }
           />
           <Tab 
+            eventKey="users" 
+            title={
+              <span style={getTabStyle("users")}>
+                <i className="bi bi-people me-2"></i>
+                Gestión de usuarios
+              </span>
+            }
+          />
+          <Tab 
             eventKey="reports" 
             title={
               <span style={getTabStyle("reports")}>
@@ -87,7 +97,6 @@ const AdminDashboard = ({
             }
           />
         </Tabs>
-        {/* Se eliminó el div del indicador de pestaña activa */}
       </div>
 
       {activeTab === "products" && (
@@ -170,9 +179,14 @@ const AdminDashboard = ({
         </div>
       )}
 
+      {activeTab === "users" && (
+        <div className="mt-4">
+          <UsersManagement />
+        </div>
+      )}
+
       {activeTab === "reports" && (
         <div className="mt-4 p-3">
-          {/* Contenido de la pestaña de reportes */}
           <h4 style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins"  }}>
             Dashboard de reportes
           </h4>

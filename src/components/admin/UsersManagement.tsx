@@ -1,0 +1,675 @@
+import React, { useState, useEffect } from 'react';
+import { Modal, Button, Alert, Badge, Spinner, Collapse } from 'react-bootstrap';
+import { getUsersWithRoles, updateUserRole, getAllRoles, addOrderStatus, getAvailableDeliveryStatuses } from '../../services/adminService';
+import { getUserOrdersWithStatus } from '../../services/orderService';
+import type { UserWithRoles, Role, AddOrderStatusRequest } from '../../services/adminService';
+import type { OrderWithStatus } from '../../types/interfaces';
+
+const UsersManagement: React.FC = () => {
+  const [users, setUsers] = useState<UserWithRoles[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [deliveryStatuses, setDeliveryStatuses] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedUser, setSelectedUser] = useState<UserWithRoles | null>(null);
+  const [userOrders, setUserOrders] = useState<{ [userId: number]: OrderWithStatus[] }>({});
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [showStatusModal, setShowStatusModal] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<OrderWithStatus | null>(null);
+  const [newRoleId, setNewRoleId] = useState<number | null>(null);
+  const [newStatusId, setNewStatusId] = useState<number | null>(null);
+  const [alert, setAlert] = useState<{ type: 'success' | 'danger' | 'info'; message: string } | null>(null);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [ordersLoading, setOrdersLoading] = useState<{ [userId: number]: boolean }>({});
+  const [expandedUsers, setExpandedUsers] = useState<{ [userId: number]: boolean }>({});
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [usersData, rolesData, statusesData] = await Promise.all([
+        getUsersWithRoles(),
+        getAllRoles(),
+        getAvailableDeliveryStatuses()
+      ]);
+      setUsers(usersData);
+      setRoles(rolesData);
+      setDeliveryStatuses(statusesData);
+    } catch (error) {
+      setAlert({ type: 'danger', message: 'Error al cargar los datos' });
+      console.error('Error loading data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+    const handleRoleChange = async () => {
+        if (!selectedUser || !newRoleId) return;
+
+        // Validar si el usuario ya tiene ese rol
+        const alreadyHasRole = selectedUser.roles.some(role => role.id === newRoleId);
+        if (alreadyHasRole) {
+            setAlert({ type: 'danger', message: 'El usuario ya tiene ese rol' });
+            setShowRoleModal(false);
+            setSelectedUser(null);
+            setNewRoleId(null);
+            return;
+        }
+
+        try {
+            setModalLoading(true);
+            await updateUserRole(selectedUser.id, newRoleId);
+            setAlert({ type: 'success', message: 'Rol actualizado correctamente' });
+            await loadData();
+            setShowRoleModal(false);
+            setSelectedUser(null);
+            setNewRoleId(null);
+        } catch (error) {
+            setAlert({ type: 'danger', message: 'Error al actualizar el rol' });
+            console.error('Error updating role:', error);
+        } finally {
+            setModalLoading(false);
+        }
+    };
+
+
+  const handleToggleOrders = async (user: UserWithRoles) => {
+    const isExpanded = expandedUsers[user.id];
+    
+    if (isExpanded) {
+      // Colapsar
+      setExpandedUsers(prev => ({ ...prev, [user.id]: false }));
+    } else {
+      // Expandir y cargar órdenes si no están cargadas
+      setExpandedUsers(prev => ({ ...prev, [user.id]: true }));
+      
+      if (!userOrders[user.id]) {
+        try {
+          setOrdersLoading(prev => ({ ...prev, [user.id]: true }));
+          const orders = await getUserOrdersWithStatus(user.id);
+          setUserOrders(prev => ({ ...prev, [user.id]: orders }));
+        } catch (error) {
+          setAlert({ type: 'danger', message: 'Error al cargar las órdenes del usuario' });
+          console.error('Error loading user orders:', error);
+        } finally {
+          setOrdersLoading(prev => ({ ...prev, [user.id]: false }));
+        }
+      }
+    }
+  };
+
+  const handleUpdateOrderStatus = async () => {
+    if (!selectedOrder || !newStatusId) return;
+
+    try {
+      setModalLoading(true);
+      const orderStatusData: AddOrderStatusRequest = {
+        orderId: selectedOrder.id,
+        deliveryStatusId: newStatusId,
+        date: new Date().toISOString().split('T')[0]
+      };
+
+      await addOrderStatus(orderStatusData);
+      setAlert({ type: 'success', message: 'Estado de orden actualizado correctamente' });
+      
+      // Recargar órdenes del usuario
+      if (selectedUser) {
+        const orders = await getUserOrdersWithStatus(selectedUser.id);
+        setUserOrders(prev => ({ ...prev, [selectedUser.id]: orders }));
+      }
+      
+      setShowStatusModal(false);
+      setSelectedOrder(null);
+      setNewStatusId(null);
+    } catch (error) {
+      setAlert({ type: 'danger', message: 'Error al actualizar el estado de la orden' });
+      console.error('Error updating order status:', error);
+    } finally {
+      setModalLoading(false);
+    }
+  };
+
+  const getRoleBadgeColor = (roleName: string) => {
+    return roleName.includes('ADMIN') ? 'danger' : 'primary';
+  };
+
+  const getStatusBadgeColor = (statusName: string) => {
+    const status = statusName.toLowerCase();
+    if (status.includes('entregado') || status.includes('completado')) return 'success';
+    if (status.includes('proceso') || status.includes('preparando')) return 'warning';
+    if (status.includes('cancelado')) return 'danger';
+    return 'info';
+  };
+
+  if (loading) {
+    return (
+      <div className="d-flex justify-content-center align-items-center" style={{ height: '400px' }}>
+        <Spinner animation="border" style={{ color: "#cc444b" }} />
+        <span className="ms-2" style={{ color: "#cc444b" }}>Cargando usuarios...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container-fluid p-0" style={{ backgroundColor: "#ffffff" }}>
+      {alert && (
+        <Alert 
+          variant={alert.type} 
+          onClose={() => setAlert(null)} 
+          dismissible 
+          className="mb-4 mx-4"
+          style={{ 
+            borderLeft: `4px solid ${alert.type === 'success' ? '#28a745' : alert.type === 'danger' ? '#cc444b' : '#17a2b8'}`,
+            backgroundColor: alert.type === 'success' ? '#d4edda' : alert.type === 'danger' ? '#fff0f1' : '#d1ecf1'
+          }}
+        >
+          {alert.message}
+        </Alert>
+      )}
+
+      <div className="p-4" style={{ borderBottom: "1px solid #ffebec" }}>
+        <div className="d-flex justify-content-between align-items-center">
+          <h4 style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins", margin: 0 }}>
+            <i className="bi bi-people me-2"></i>
+            Gestión de usuarios
+          </h4>
+          <button 
+            className="btn"
+            onClick={loadData}
+            disabled={loading}
+            style={{
+              backgroundColor: "#cc444b",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: "6px",
+              padding: "8px 16px",
+              boxShadow: "0 2px 4px rgba(204, 68, 75, 0.25)",
+              transition: "all 0.2s ease"
+            }}
+            onMouseOver={(e) => {
+              e.currentTarget.style.backgroundColor = "#a9383e";
+              e.currentTarget.style.boxShadow = "0 4px 8px rgba(204, 68, 75, 0.3)";
+            }}
+            onMouseOut={(e) => {
+              e.currentTarget.style.backgroundColor = "#cc444b";
+              e.currentTarget.style.boxShadow = "0 2px 4px rgba(204, 68, 75, 0.25)";
+            }}
+          >
+            <i className="bi bi-arrow-clockwise me-2"></i>
+            Actualizar
+          </button>
+        </div>
+      </div>
+
+      <div className="p-4">
+        {users.length === 0 ? (
+          <div className="text-center py-5">
+            <i className="bi bi-people" style={{ fontSize: '3rem', color: '#ffebec' }}></i>
+            <p className="text-muted mt-2">No hay usuarios registrados</p>
+          </div>
+        ) : (
+          <div className="row g-3">
+            {users.map(user => (
+              <div key={user.id} className="col-12">
+                <div 
+                  className="card shadow-sm h-100"
+                  style={{ 
+                    border: "1px solid #ffebec",
+                    borderRadius: "8px",
+                    transition: "all 0.2s ease"
+                  }}
+                >
+                  <div className="card-body">
+                    {/* Header del usuario */}
+                    <div className="d-flex justify-content-between align-items-start mb-3">
+                      <div className="flex-grow-1">
+                        <div className="d-flex align-items-center mb-2">
+                          <div 
+                            className="rounded-circle d-flex align-items-center justify-content-center me-3"
+                            style={{ 
+                              width: "40px", 
+                              height: "40px", 
+                              backgroundColor: "#fff0f1",
+                              color: "#cc444b"
+                            }}
+                          >
+                            <i className="bi bi-person-fill"></i>
+                          </div>
+                          <div>
+                            <h6 className="mb-0" style={{ color: "#cc444b", fontWeight: "600" }}>
+                              {user.username}
+                            </h6>
+                            <small className="text-muted">ID: {user.id}</small>
+                          </div>
+                        </div>
+                        
+                        <div className="row">
+                          <div className="col-md-4">
+                            <small className="text-muted d-block">
+                              <i className="bi bi-envelope me-1" style={{ color: "#cc444b" }}></i>
+                              {user.email}
+                            </small>
+                          </div>
+                          <div className="col-md-4">
+                            <small className="text-muted d-block">
+                              <i className="bi bi-geo-alt me-1" style={{ color: "#cc444b" }}></i>
+                              {user.address}
+                            </small>
+                          </div>
+                          <div className="col-md-4">
+                            <small className="text-muted d-block">
+                              <i className="bi bi-box me-1" style={{ color: "#cc444b" }}></i>
+                              {user.ordersIds.length} órdenes
+                            </small>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="d-flex flex-column align-items-end"> 
+                        <div className="btn-group" role="group">
+                          <button
+                            className="btn btn-sm"
+                            onClick={() => {
+                              setSelectedUser(user);
+                              setNewRoleId(user.rolesIds[0] || null);
+                              setShowRoleModal(true);
+                            }}
+                            style={{
+                              color: "#cc444b",
+                              border: "1px solid #cc444b",
+                              backgroundColor: "#ffffff",
+                              transition: "all 0.2s ease"
+                            }}
+                            onMouseOver={(e) => {
+                              e.currentTarget.style.backgroundColor = "#fff0f1";
+                            }}
+                            onMouseOut={(e) => {
+                              e.currentTarget.style.backgroundColor = "#ffffff";
+                            }}
+                          >
+                            <i className="bi bi-person-gear me-1"></i>
+                            Roles
+                          </button>
+                          
+                          <button
+                            className="btn btn-sm"
+                            onClick={() => handleToggleOrders(user)}
+                            disabled={user.ordersIds.length === 0}
+                            style={{
+                              color: "#cc444b",
+                              border: "1px solid #cc444b",
+                              backgroundColor: expandedUsers[user.id] ? "#fff0f1" : "#ffffff",
+                              transition: "all 0.2s ease",
+                              opacity: user.ordersIds.length === 0 ? 0.5 : 1,
+                              cursor: user.ordersIds.length === 0 ? 'not-allowed' : 'pointer'
+                            }}
+                            onMouseOver={(e) => {
+                              if (!expandedUsers[user.id] && user.ordersIds.length > 0) {
+                                e.currentTarget.style.backgroundColor = "#fff0f1";
+                              }
+                            }}
+                            onMouseOut={(e) => {
+                              if (!expandedUsers[user.id] && user.ordersIds.length > 0) {
+                                e.currentTarget.style.backgroundColor = "#ffffff";
+                              }
+                            }}
+                          >
+                            <i className={`bi bi-chevron-${expandedUsers[user.id] ? 'up' : 'down'} me-1`}></i>
+                            Órdenes ({user.ordersIds.length})
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Lista de órdenes desplegable */}
+                    <Collapse in={expandedUsers[user.id]}>
+                      <div>
+                        <hr style={{ borderColor: "#ffebec" }} />
+                        <div style={{ backgroundColor: "#fafafa", borderRadius: "6px", padding: "16px" }}>
+                          <h6 style={{ color: "#cc444b", fontWeight: "600", marginBottom: "16px" }}>
+                            <i className="bi bi-list-ul me-2"></i>
+                            Órdenes de {user.username}
+                          </h6>
+                          
+                          {ordersLoading[user.id] ? (
+                            <div className="text-center py-3">
+                              <Spinner animation="border" size="sm" style={{ color: "#cc444b" }} />
+                              <span className="ms-2 small">Cargando órdenes...</span>
+                            </div>
+                          ) : userOrders[user.id]?.length === 0 ? (
+                            <div className="text-center py-3">
+                              <i className="bi bi-cart-x" style={{ fontSize: '1.5rem', color: '#ccc' }}></i>
+                              <p className="text-muted mt-2 small">No hay órdenes para este usuario</p>
+                            </div>
+                          ) : (
+                            <div className="row g-2">
+                              {userOrders[user.id]?.map(order => (
+                                <div key={order.id} className="col-md-6 col-lg-4">
+                                  <div 
+                                    className="card h-100"
+                                    style={{ 
+                                      border: "1px solid #ffebec",
+                                      borderRadius: "6px",
+                                      backgroundColor: "#ffffff"
+                                    }}
+                                  >
+                                    <div className="card-body p-3">
+                                      <div className="d-flex justify-content-between align-items-center mb-2">
+                                        <h6 className="card-title mb-0" style={{ color: "#cc444b", fontSize: "0.9rem" }}>
+                                          Orden #{order.id}
+                                        </h6>
+                                        <div className="d-flex gap-1">
+                                          <Badge 
+                                            bg={getStatusBadgeColor(order.currentStatus?.name || '')}
+                                            style={{ fontSize: "0.7rem" }}
+                                          >
+                                            {order.currentStatus?.name || 'Sin estado'}
+                                          </Badge>
+                                          <button
+                                            className="btn btn-sm p-1"
+                                            onClick={() => {
+                                              setSelectedOrder(order);
+                                              setSelectedUser(user);
+                                              setNewStatusId(null);
+                                              setShowStatusModal(true);
+                                            }}
+                                            style={{
+                                              color: "#cc444b",
+                                              border: "1px solid #cc444b",
+                                              backgroundColor: "#ffffff",
+                                              width: "24px",
+                                              height: "24px",
+                                              display: "flex",
+                                              alignItems: "center",
+                                              justifyContent: "center"
+                                            }}
+                                          >
+                                            <i className="bi bi-pencil" style={{ fontSize: "0.7rem" }}></i>
+                                          </button>
+                                        </div>
+                                      </div>
+
+                                      <div className="mb-2">
+                                        <small className="text-muted d-block">
+                                          <i className="bi bi-calendar3 me-1"></i>
+                                          {new Date(order.orderDate).toLocaleDateString()}
+                                        </small>
+                                        <small className="text-muted d-block">
+                                          <i className="bi bi-credit-card me-1"></i>
+                                          {order.paymentMethod?.name || 'No especificado'}
+                                        </small>
+                                        <small className="text-muted d-block">
+                                          <i className="bi bi-truck me-1"></i>
+                                          {order.shippingOption?.name || 'No especificado'}
+                                        </small>
+                                      </div>
+
+                                      <div 
+                                        className="p-2 rounded"
+                                        style={{ backgroundColor: "#fff0f1" }}
+                                      >
+                                        <div className="d-flex justify-content-between small mb-1">
+                                          <span>Productos:</span>
+                                          <span>${(order.subtotal || 0).toLocaleString()}</span>
+                                        </div>
+                                        <div className="d-flex justify-content-between small mb-1">
+                                          <span>Envío:</span>
+                                          <span>${(order.shippingOption?.price || 0).toLocaleString()}</span>
+                                        </div>
+                                        <hr className="my-1" />
+                                        <div className="d-flex justify-content-between">
+                                          <strong style={{ fontSize: "0.9rem" }}>Total:</strong>
+                                          <strong style={{ fontSize: "0.9rem", color: "#cc444b" }}>
+                                            ${(order.totalPrice || 0).toLocaleString()}
+                                          </strong>
+                                        </div>
+                                      </div>
+
+                                      <div className="mt-2">
+                                        <small className="text-muted">
+                                          {order.products.length} producto{order.products.length !== 1 ? 's' : ''}
+                                        </small>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </Collapse>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Modal para cambiar rol */}
+      <Modal show={showRoleModal} onHide={() => setShowRoleModal(false)} centered>
+        <Modal.Header closeButton style={{ borderBottom: "1px solid #ffebec" }}>
+          <Modal.Title style={{ color: "#cc444b", fontFamily: "Poppins" }}>
+            <i className="bi bi-person-gear me-2"></i>
+            Cambiar rol de usuario
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {selectedUser && (
+            <>
+              <div className="mb-3 p-3 rounded" style={{ backgroundColor: "#fff0f1" }}>
+                <p className="mb-1"><strong>Usuario:</strong> {selectedUser.username}</p>
+                <p className="mb-0"><strong>Email:</strong> {selectedUser.email}</p>
+              </div>
+              
+              <div className="mb-3">
+                <label className="form-label" style={{ color: "#cc444b", fontWeight: "600" }}>
+                  Roles actuales:
+                </label>
+                <div>
+                  {selectedUser.roles.map(role => (
+                    <Badge key={role.id} bg={getRoleBadgeColor(role.name)} className="me-1">
+                      {role.name.replace('ROLE_', '')}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label" style={{ color: "#cc444b", fontWeight: "600" }}>
+                  Nuevo rol:
+                </label>
+                <select 
+                  className="form-select"
+                  value={newRoleId || ''}
+                  onChange={(e) => setNewRoleId(Number(e.target.value))}
+                  style={{ 
+                    borderColor: "#ffebec",
+                    transition: "box-shadow 0.3s ease" 
+                  }}
+                  onFocus={(e) => e.target.style.boxShadow = "0 0 0 0.2rem rgba(204, 68, 75, 0.15)"}
+                  onBlur={(e) => e.target.style.boxShadow = ""}
+                >
+                  <option value="">Seleccionar rol</option>
+                  {roles.map(role => (
+                    <option key={role.id} value={role.id}>
+                      {role.name.replace('ROLE_', '')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
+        </Modal.Body>
+        <Modal.Footer style={{ borderTop: "1px solid #ffebec" }}>
+          <Button 
+            variant="secondary" 
+            onClick={() => setShowRoleModal(false)}
+            style={{ border: "1px solid #6c757d" }}
+          >
+            Cancelar
+          </Button>
+          <Button 
+            onClick={handleRoleChange}
+            disabled={!newRoleId || modalLoading}
+            style={{
+              backgroundColor: "#cc444b",
+              borderColor: "#cc444b",
+              transition: "all 0.2s ease"
+            }}
+            onMouseOver={(e) => e.currentTarget.style.backgroundColor = "#a9383e"}
+            onMouseOut={(e) => e.currentTarget.style.backgroundColor = "#cc444b"}
+          >
+            {modalLoading ? (
+              <>
+                <Spinner animation="border" size="sm" className="me-2" />
+                Actualizando...
+              </>
+            ) : (
+              'Actualizar rol'
+            )}
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      {/* Modal para cambiar estado de orden */}
+      <Modal show={showStatusModal} onHide={() => setShowStatusModal(false)} centered>
+        <Modal.Header closeButton style={{ borderBottom: "1px solid #ffebec" }}>
+          <Modal.Title style={{ color: "#cc444b", fontFamily: "Poppins" }}>
+            <i className="bi bi-truck me-2"></i>
+            Actualizar estado de orden
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {selectedOrder && (
+            <>
+              <div className="mb-3 p-3 rounded" style={{ backgroundColor: "#fff0f1" }}>
+                <h6 style={{ color: "#cc444b" }}>Orden #{selectedOrder.id}</h6>
+                <div className="row">
+                  <div className="col-6">
+                    <small className="text-muted d-block">
+                      <strong>Cliente:</strong> {selectedUser?.username}
+                    </small>
+                    <small className="text-muted d-block">
+                      <strong>Fecha:</strong> {new Date(selectedOrder.orderDate).toLocaleDateString()}
+                    </small>
+                  </div>
+                  <div className="col-6">
+                    <small className="text-muted d-block">
+                      <strong>Total:</strong> ${(selectedOrder.totalPrice || 0).toLocaleString()}
+                    </small>
+                    <small className="text-muted d-block">
+                      <strong>Envío:</strong> {selectedOrder.shippingOption?.name}
+                    </small>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label" style={{ color: "#cc444b", fontWeight: "600" }}>
+                  Estado actual:
+                </label>
+                <div>
+                  <Badge bg={getStatusBadgeColor(selectedOrder.currentStatus?.name || '')} className="me-2">
+                    {selectedOrder.currentStatus?.name || 'Sin estado'}
+                  </Badge>
+                  {selectedOrder.statusUpdatedDate && (
+                    <small className="text-muted">
+                      (Actualizado: {new Date(selectedOrder.statusUpdatedDate).toLocaleDateString()})
+                    </small>
+                  )}
+                </div>
+              </div>
+              
+              <div className="mb-3">
+                <label className="form-label" style={{ color: "#cc444b", fontWeight: "600" }}>
+                  Nuevo estado:
+                </label>
+                <select 
+                  className="form-select"
+                  value={newStatusId || ''}
+                  onChange={(e) => setNewStatusId(Number(e.target.value))}
+                  style={{ 
+                    borderColor: "#ffebec",
+                    transition: "box-shadow 0.3s ease" 
+                  }}
+                  onFocus={(e) => e.target.style.boxShadow = "0 0 0 0.2rem rgba(204, 68, 75, 0.15)"}
+                  onBlur={(e) => e.target.style.boxShadow = ""}
+                >
+                  <option value="">Seleccionar estado</option>
+                  {deliveryStatuses.map(status => (
+                    <option key={status.id} value={status.id}>
+                      {status.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedOrder.statusHistory && selectedOrder.statusHistory.length > 0 && (
+                <div className="mt-3">
+                  <label className="form-label" style={{ color: "#cc444b", fontWeight: "600" }}>
+                    Historial de estados:
+                  </label>
+                  <div 
+                    className="border rounded p-2" 
+                    style={{ 
+                      maxHeight: '150px', 
+                      overflowY: 'auto',
+                      borderColor: "#ffebec",
+                      backgroundColor: "#fafafa"
+                    }}
+                  >
+                    {selectedOrder.statusHistory.map((status, index) => (
+                      <div key={index} className="d-flex justify-content-between small mb-1 pb-1 border-bottom">
+                        <Badge bg={getStatusBadgeColor(status.statusName || '')} style={{ fontSize: "0.7rem" }}>
+                          {status.statusName}
+                        </Badge>
+                        <span className="text-muted">
+                          {new Date(status.date).toLocaleDateString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </Modal.Body>
+        <Modal.Footer style={{ borderTop: "1px solid #ffebec" }}>
+          <Button 
+            variant="secondary" 
+            onClick={() => setShowStatusModal(false)}
+            style={{ border: "1px solid #6c757d" }}
+          >
+            Cancelar
+          </Button>
+          <Button 
+            onClick={handleUpdateOrderStatus}
+            disabled={!newStatusId || modalLoading}
+            style={{
+              backgroundColor: "#cc444b",
+              borderColor: "#cc444b",
+              transition: "all 0.2s ease"
+            }}
+            onMouseOver={(e) => e.currentTarget.style.backgroundColor = "#a9383e"}
+            onMouseOut={(e) => e.currentTarget.style.backgroundColor = "#cc444b"}
+          >
+            {modalLoading ? (
+              <>
+                <Spinner animation="border" size="sm" className="me-2" />
+                Actualizando...
+              </>
+            ) : (
+              'Actualizar estado'
+            )}
+          </Button>
+        </Modal.Footer>
+      </Modal>
+    </div>
+  );
+};
+
+export default UsersManagement;
