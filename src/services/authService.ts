@@ -13,8 +13,16 @@ interface LoginData {
 }
 
 interface LoginResponse {
-  jwt: string;
   id: number;
+  username: string;
+  email: string;
+  password: string;
+  address: string;
+  shoppingCartId: number;
+  notificationsIds: number[];
+  ordersIds: number[];
+  rolesIds: number[];
+  jwt: string;
 }
 
 export const loginUser = async (data: LoginData): Promise<LoginResponse> => {

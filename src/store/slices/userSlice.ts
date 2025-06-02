@@ -1,8 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { UserState, UserProfile } from '../../types/interfaces';
-
-// Función para decodificar el token y extraer los roles
 function decodeTokenRoles(token: string | null): string[] {
   if (!token) return [];
   try {
@@ -23,6 +21,8 @@ const initialState: UserState = {
   isAuthenticated: false,
   roles: [],
   profile: null,
+  loading: false,
+  error: null,
 };
 
 export const userSlice = createSlice({
@@ -33,18 +33,15 @@ export const userSlice = createSlice({
       state.token = action.payload;
       state.isAuthenticated = true;
       state.roles = decodeTokenRoles(action.payload);
-      // NO localStorage - Redux Persist maneja todo
     },
     clearToken: (state) => {
       state.token = null;
       state.isAuthenticated = false;
       state.roles = [];
       state.profile = null;
-      // NO localStorage - Redux Persist maneja todo
     },
     setUserProfile: (state, action: PayloadAction<UserProfile>) => {
       state.profile = action.payload;
-      // NO localStorage - Redux Persist maneja todo
     },
     clearUserProfile: (state) => {
       state.profile = null;
@@ -53,11 +50,17 @@ export const userSlice = createSlice({
       if (state.token) {
         state.isAuthenticated = true;
         state.roles = decodeTokenRoles(state.token);
-        // NO localStorage - Solo actualizar el estado Redux
       }
-    }
+    },
+    setUserLoading: (state, action) => {
+      state.loading = action.payload;
+    },
+    setUserError: (state, action) => {
+      state.error = action.payload;
+      state.loading = false;
+    },
   },
 });
 
-export const { setToken, clearToken, setUserProfile, clearUserProfile, rehydrateUser } = userSlice.actions;
+export const { setToken, clearToken, setUserProfile, clearUserProfile, rehydrateUser, setUserLoading, setUserError } = userSlice.actions;
 export default userSlice.reducer;

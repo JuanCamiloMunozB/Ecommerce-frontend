@@ -8,6 +8,7 @@ import { useAppDispatch, useAppSelector } from '../../hooks/store';
 import { getMyCart } from '../../services/cartService';
 import { setCartItems, setCartLoading, setCartError } from '../../store/slices/cartSlice';
 import type { ClientDashboardProps } from '../../types/interfaces';
+import UserProfile from '../profile/UserProfile';
 
 const PAGE_SIZE = 6;
 
@@ -218,12 +219,8 @@ const ClientDashboard = ({
       )}
 
       {activeTab === "profile" && (
-        <div className="mt-4 p-3">
-          {/* Contenido de la pestaña de perfil */}
-          <h4 style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins" }}>
-            Mi perfil
-          </h4>
-          <p>La información de tu perfil aparecerá aquí.</p>
+        <div className="mt-4">
+          <UserProfile />
         </div>
       )}
     </div>

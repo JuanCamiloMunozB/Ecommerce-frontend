@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loginUser, registerUser } from '../services/authService';
-import { getUserProfile } from '../services/userProfileService';
 import { useAppDispatch } from '../hooks/store';
 import { setToken, setUserProfile } from '../store/slices/userSlice';
 import axiosInstance from '../services/axiosService'
@@ -44,15 +43,16 @@ const AuthPage = () => {
         const resp = await loginUser(loginData);
         dispatch(setToken(resp.jwt));
         addTokenInterceptor(axiosInstance);
-        
-        try {
-          const profile = await getUserProfile(resp.id);
-          dispatch(setUserProfile(profile));
-        } catch (err) {
-          console.error('Error fetching user profile:', err);
-          setMessage('Error al obtener el perfil de usuario.');
-          return;
-        }
+        dispatch(setUserProfile({
+                  id: resp.id,
+                  username: resp.username,
+                  email: resp.email,
+                  address: resp.address,
+                  shoppingCartId: resp.shoppingCartId,
+                  notificationsIds: resp.notificationsIds,
+                  ordersIds: resp.ordersIds,
+                  rolesIds: resp.rolesIds
+                }));
         
         navigate('/dashboard');
       }

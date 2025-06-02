@@ -156,13 +156,14 @@ export interface UserState {
   isAuthenticated: boolean;
   roles: string[];
   profile: UserProfile | null;
+  loading: boolean;
+  error: string | null;
 }
 
 export interface UserProfile {
   id: number;
   username: string;
   email: string;
-  password: string;
   address: string;
   shoppingCartId: number;
   notificationsIds: number[];
