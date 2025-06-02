@@ -2,7 +2,7 @@ import axios, { type AxiosInstance } from 'axios';
 import { store } from '../store/store';
 
 const axiosInstance: AxiosInstance = axios.create({
-  baseURL: 'http://localhost:8080/g1/tulios/backend',
+  baseURL: import.meta.env.VITE_API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },

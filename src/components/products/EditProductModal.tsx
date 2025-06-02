@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Modal, Button, Alert } from 'react-bootstrap';
-import { updateProduct } from '../../services/productService';
+import { updateProduct, uploadProductImage } from '../../services/productService';
 import type { EditProductModalProps } from '../../types/interfaces';
-
 
 const EditProductModal: React.FC<EditProductModalProps> = ({
   showEditModal,
@@ -10,18 +9,23 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
   product,
   categories = [],
   availabilities = [],
-  refreshProducts
+  refreshProducts,
+  getImageUrl = (imageUrl: string) => imageUrl
 }) => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
     price: '',
     stock: '',
-    imageUrl: '',
     categoryId: '',
     availabilityId: ''
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>('');
+  const [currentImageUrl, setCurrentImageUrl] = useState<string>('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -33,16 +37,77 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
         description: product.description || '',
         price: String(product.price) || '',
         stock: String(product.stock) || '',
-        imageUrl: product.imageUrl || '',
         categoryId: String(product.categoryId) || '',
         availabilityId: String(product.availabilityId) || ''
       });
+      setCurrentImageUrl(product.imageUrl || '');
+      // Limpiar estados de imagen cuando se abre el modal
+      setSelectedImage(null);
+      setImagePreview('');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   }, [product]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validar tipo de archivo
+      if (!file.type.startsWith('image/')) {
+        setError('Por favor seleccione un archivo de imagen válido.');
+        return;
+      }
+
+      // Validar tamaño (máximo 10MB)
+      if (file.size > 10 * 1024 * 1024) {
+        setError('La imagen debe ser menor a 10MB.');
+        return;
+      }
+
+      setSelectedImage(file);
+      
+      // Crear preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setImagePreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+      setError(null);
+    }
+  };
+
+  const uploadImage = async (): Promise<string | null> => {
+    if (!selectedImage) return null;
+
+    setImageUploading(true);
+    try {
+      const imageUrl = await uploadProductImage(selectedImage);
+      return imageUrl;
+    } catch (error) {
+      setError('Error al subir la imagen. Intente nuevamente.');
+      return null;
+    } finally {
+      setImageUploading(false);
+    }
+  };
+
+  const removeImage = () => {
+    setSelectedImage(null);
+    setImagePreview('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const removeCurrentImage = () => {
+    setCurrentImageUrl('');
+    setFormData(prev => ({ ...prev, imageUrl: '' }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -58,13 +123,28 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
 
     setIsLoading(true);
     try {
+      let imageUrl = currentImageUrl;
+
+      // Subir nueva imagen si se seleccionó una
+      if (selectedImage) {
+        const uploadedImageUrl = await uploadImage();
+        if (uploadedImageUrl) {
+          imageUrl = uploadedImageUrl;
+        } else {
+          setIsLoading(false);
+          return; // Error en la subida de imagen
+        }
+      }
+
       // Convertir valores a los tipos correctos
       const updatedProduct = {
-        ...formData,
+        name: formData.name,
+        description: formData.description,
         price: parseFloat(formData.price),
         stock: formData.stock ? parseInt(formData.stock) : 0,
         categoryId: parseInt(formData.categoryId),
-        availabilityId: parseInt(formData.availabilityId)
+        availabilityId: parseInt(formData.availabilityId),
+        imageUrl: imageUrl
       };
 
       await updateProduct(product.id, updatedProduct);
@@ -85,6 +165,12 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const getImageToShow = () => {
+    if (imagePreview) return imagePreview;
+    if (currentImageUrl) return getImageUrl(currentImageUrl);
+    return '';
   };
 
   return (
@@ -109,8 +195,8 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
       </Modal.Header>
 
       <Modal.Body style={{ background: '#fff' }}>
-        {error && <Alert variant="danger">{error}</Alert>}
-        {success && <Alert variant="success">{success}</Alert>}
+        {error && <Alert variant="danger" onClose={() => setError(null)} dismissible>{error}</Alert>}
+        {success && <Alert variant="success" onClose={() => setSuccess(null)} dismissible>{success}</Alert>}
 
         <form onSubmit={handleSubmit}>
           <div className="row mb-3">
@@ -189,17 +275,57 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
               />
             </div>
             <div className="col-md-6">
-              <label className="form-label" style={{ color: '#cc444b' }}>URL de imagen</label>
+              <label className="form-label" style={{ color: '#cc444b' }}>Nueva imagen del producto</label>
               <input
-                type="text"
+                ref={fileInputRef}
+                type="file"
                 className="form-control"
-                name="imageUrl"
-                value={formData.imageUrl}
-                onChange={handleInputChange}
-                placeholder="https://ejemplo.com/imagen.jpg"
+                accept="image/*"
+                onChange={handleImageSelect}
               />
+              <small className="text-muted">Formatos: JPG, PNG, GIF. Máximo 10MB</small>
             </div>
           </div>
+
+          {/* Imagen actual o preview */}
+          {getImageToShow() && (
+            <div className="row mb-3">
+              <div className="col-12">
+                <label className="form-label" style={{ color: '#cc444b' }}>
+                  {imagePreview ? 'Nueva imagen (vista previa)' : 'Imagen actual'}
+                </label>
+                <div className="position-relative d-inline-block">
+                  <img 
+                    src={getImageToShow()} 
+                    alt="Product" 
+                    style={{ 
+                      maxWidth: '200px', 
+                      maxHeight: '200px', 
+                      objectFit: 'cover',
+                      borderRadius: '8px',
+                      border: '2px solid #cc444b'
+                    }} 
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-danger position-absolute top-0 end-0"
+                    style={{ transform: 'translate(50%, -50%)' }}
+                    onClick={imagePreview ? removeImage : removeCurrentImage}
+                  >
+                    <i className="bi bi-x"></i>
+                  </button>
+                </div>
+                {imagePreview && (
+                  <div className="mt-2">
+                    <small className="text-success">
+                      <i className="bi bi-info-circle me-1"></i>
+                      Se reemplazará la imagen actual al guardar
+                    </small>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="mb-3">
             <label className="form-label" style={{ color: '#cc444b' }}>Descripción</label>
@@ -216,7 +342,7 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
             <Button
               variant="outline-secondary"
               onClick={() => setShowEditModal(false)}
-              disabled={isLoading}
+              disabled={isLoading || imageUploading}
             >
               Cancelar
             </Button>
@@ -226,12 +352,12 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
                 backgroundColor: "#cc444b",
                 borderColor: "#cc444b"
               }}
-              disabled={isLoading}
+              disabled={isLoading || imageUploading}
             >
               {isLoading ? (
                 <>
                   <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                  Guardando...
+                  {imageUploading ? 'Subiendo imagen...' : 'Guardando...'}
                 </>
               ) : (
                 <>

@@ -6,15 +6,14 @@ import EditProductModal from './EditProductModal';
 import AddToCartButton from './AddToCartButton';
 import type { ProductItemProps } from '../../types/interfaces';
 
-
-
 const ProductItem = ({ 
   product, 
   isAdmin, 
   refreshProducts,
   categories,
   availabilities,
-  refreshCart
+  refreshCart,
+  getImageUrl,
 }: ProductItemProps) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -56,7 +55,7 @@ const ProductItem = ({
       )}
       <div className="card h-100 shadow-sm">
         <img
-          src={product.imageUrl}
+          src={getImageUrl(product.imageUrl)}
           alt={product.name}
           className="card-img-top"
           style={{ objectFit: 'cover', height: '200px' }}
@@ -123,6 +122,7 @@ const ProductItem = ({
         categories={categories}
         availabilities={availabilities}
         refreshProducts={refreshProducts}
+        getImageUrl={getImageUrl}
       />
     </>
   );

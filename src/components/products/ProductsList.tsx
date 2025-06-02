@@ -9,6 +9,22 @@ const ProductsList = ({
   availabilities,
   refreshCart
 }: ProductsListProps) => {
+  // Función para construir la URL completa de la imagen
+  const getImageUrl = (imageUrl: string) => {    
+    
+    // Si ya es una URL completa (http/https), la devolvemos tal como está
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      return imageUrl;
+    }
+    
+    // Si es una ruta relativa del servidor, construimos la URL completa
+    if (imageUrl.startsWith('/uploads/')) {
+      return `${import.meta.env.VITE_API_BASE_URL}${imageUrl}`;
+    }
+    
+    return imageUrl;
+  };
+
   if (products.length === 0) {
     return (
       <div className="text-center py-5">
@@ -29,6 +45,7 @@ const ProductsList = ({
             categories={categories}
             availabilities={availabilities}
             refreshCart={refreshCart}
+            getImageUrl={getImageUrl}
           />
         </div>
       ))}

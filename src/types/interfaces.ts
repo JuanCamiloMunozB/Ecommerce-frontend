@@ -98,6 +98,7 @@ export interface EditProductModalProps {
   categories?: Category[];
   availabilities?: Availability[];
   refreshProducts?: () => void;
+  getImageUrl: (imageUrl: string) => string;
 }
 
 export interface ProductFiltersProps {
@@ -117,6 +118,7 @@ export interface ProductItemProps {
   categories?: Category[];
   availabilities?: Availability[];
   refreshCart?: () => void;
+  getImageUrl: (imageUrl: string) => string;
 }
 
 export interface ProductsListProps {
