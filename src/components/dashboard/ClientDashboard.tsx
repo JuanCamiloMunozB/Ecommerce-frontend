@@ -34,6 +34,7 @@ const ClientDashboard = ({
     try {
       const cartData = await getMyCart();
       dispatch(setCartItems(cartData || []));
+      dispatch(setCartError(null));
     } catch (error) {
       console.error('Error fetching cart:', error);
       dispatch(setCartError('Error al cargar el carrito'));
