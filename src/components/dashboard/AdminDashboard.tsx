@@ -42,6 +42,13 @@ const AdminDashboard = ({
     if (tabKey) setActiveTab(tabKey);
   };
 
+  // Obtener el nombre de la categoría activa
+  const getActiveCategoryName = () => {
+    if (!activeCategory) return undefined;
+    const category = categories.find(cat => cat.id === activeCategory);
+    return category?.name;
+  };
+
   // Estilos para las pestañas
   const getTabStyle = (tabKey: string) => {
     return {
@@ -117,6 +124,11 @@ const AdminDashboard = ({
             <div className="d-flex justify-content-between align-items-center mb-4">
               <h4 style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins" }}>
                 Catálogo de productos
+                {activeCategory && (
+                  <span className="text-muted fw-normal ms-2" style={{ fontSize: "1rem" }}>
+                    • {getActiveCategoryName()}
+                  </span>
+                )}
               </h4>
               <button 
                 className="btn" 
@@ -140,6 +152,8 @@ const AdminDashboard = ({
               refreshProducts={refreshProducts}
               categories={categories}
               availabilities={availabilities}
+              activeCategory={activeCategory}
+              activeCategoryName={getActiveCategoryName()}
             />
 
             <div className="mt-4 d-flex justify-content-center gap-3">

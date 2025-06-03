@@ -1,9 +1,33 @@
-import React from 'react';
-import { Card, Row, Col, Badge } from 'react-bootstrap';
+import React, { useEffect, useState } from 'react';
+import { Card, Row, Col, Badge, Spinner, Alert } from 'react-bootstrap';
 import { useAppSelector } from '../../hooks/store';
+import { getUserPreferences, type UserPreference } from '../../services/promotionService';
 
 const UserProfileView: React.FC = () => {
   const { profile, roles } = useAppSelector(state => state.user);
+  const [userPreferences, setUserPreferences] = useState<UserPreference | null>(null);
+  const [preferencesLoading, setPreferencesLoading] = useState(true);
+  const [preferencesError, setPreferencesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchUserPreferences = async () => {
+      if (!profile?.id) return;
+      
+      try {
+        setPreferencesLoading(true);
+        const preferences = await getUserPreferences();
+        setUserPreferences(preferences);
+        setPreferencesError(null);
+      } catch (error: any) {
+        console.error('Error fetching user preferences:', error);
+        setPreferencesError('No se pudieron cargar las preferencias');
+      } finally {
+        setPreferencesLoading(false);
+      }
+    };
+
+    fetchUserPreferences();
+  }, [profile?.id]);
 
   if (!profile) {
     return (
@@ -73,6 +97,56 @@ const UserProfileView: React.FC = () => {
                   </Badge>
                 ))}
               </div>
+            </div>
+          </Col>
+        </Row>
+
+        {/* Sección de preferencias de notificaciones */}
+        <Row>
+          <Col md={12}>
+            <div className="mb-3">
+              <label className="fw-bold text-muted">
+                <i className="bi bi-bell me-2"></i>
+                Preferencias de notificaciones
+              </label>
+              
+              {preferencesLoading ? (
+                <div className="d-flex align-items-center mt-2">
+                  <Spinner size="sm" style={{ color: "#cc444b" }} className="me-2" />
+                  <span className="text-muted">Cargando preferencias...</span>
+                </div>
+              ) : preferencesError ? (
+                <Alert variant="warning" className="mt-2 mb-0 py-2">
+                  <i className="bi bi-exclamation-triangle me-2"></i>
+                  {preferencesError}
+                </Alert>
+              ) : userPreferences && userPreferences.categoryNames.length > 0 ? (
+                <div className="mt-2">
+                  <p className="text-muted small mb-2">
+                    Categorías de productos para recibir notificaciones promocionales:
+                  </p>
+                  <div>
+                    {userPreferences.categoryNames.map((categoryName, index) => (
+                      <Badge 
+                        key={index}
+                        bg="info"
+                        className="me-2 mb-1"
+                        style={{ fontSize: '0.85em' }}
+                      >
+                        <i className="bi bi-tag me-1"></i>
+                        {categoryName}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-2">
+                  <p className="text-muted fst-italic mb-0">
+                    <i className="bi bi-info-circle me-2"></i>
+                    No tienes preferencias de categorías configuradas. Presiona en "Editar perfil" para configurarlas.
+                  </p>
+                </div>
+              )}
             </div>
           </Col>
         </Row>

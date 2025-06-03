@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Form, Button, Alert, Card } from 'react-bootstrap';
+import { Modal, Form, Button, Alert, Card, Badge } from 'react-bootstrap';
 import { getPaymentMethods, getShippingOptions } from '../../services/orderService';
+import { getCartSummary, type OrderSummary } from '../../services/promotionService';
 import type { PaymentMethod, ShippingOption } from '../../services/orderService';
 import type { CreateOrderRequest } from '../../types/interfaces';
 import { useAppSelector, useAppDispatch } from '../../hooks/store';
@@ -22,6 +23,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
   const dispatch = useAppDispatch();
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([]);
+  const [orderSummary, setOrderSummary] = useState<OrderSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
@@ -29,7 +31,6 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
   const { items } = useAppSelector(state => state.cart);
   const { createOrderLoading, createOrderError } = useAppSelector(state => state.orders);
   
-  // Form data
   const [formData, setFormData] = useState({
     paymentMethodId: '',
     shippingOptionId: '',
@@ -44,6 +45,12 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
       dispatch(clearCreateOrderError());
     }
   }, [show, dispatch]);
+
+  useEffect(() => {
+    if (formData.shippingOptionId) {
+      loadOrderSummary();
+    }
+  }, [formData.shippingOptionId]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -61,12 +68,21 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
       
       setPaymentMethods(paymentMethodsData);
       setShippingOptions(shippingOptionsData);
-      
     } catch (err) {
       setError('Error al cargar los datos del formulario');
       console.error('Error fetching checkout data:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadOrderSummary = async () => {
+    try {
+      const shippingOptionId = parseInt(formData.shippingOptionId);
+      const summary = await getCartSummary(shippingOptionId);
+      setOrderSummary(summary);
+    } catch (error) {
+      console.error('Error loading order summary:', error);
     }
   };
 
@@ -77,7 +93,6 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
       [name]: value
     }));
 
-    // Update shipping price when shipping option changes
     if (name === 'shippingOptionId') {
       const selectedOption = shippingOptions.find(option => option.id.toString() === value);
       setSelectedShippingPrice(selectedOption ? selectedOption.price : 0);
@@ -87,7 +102,6 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate required fields
     if (!formData.paymentMethodId || !formData.shippingOptionId) {
       setError('Por favor, completa todos los campos obligatorios.');
       return;
@@ -106,9 +120,11 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
     setError(null);
     dispatch(clearCreateOrderError());
 
+    const finalTotal = orderSummary ? orderSummary.finalTotal : (totalAmount + selectedShippingPrice);
+
     const orderData: CreateOrderRequest = {
-      orderDate: new Date().toISOString().split('T')[0], // Formato YYYY-MM-DD
-      totalPrice: totalAmount + selectedShippingPrice,
+      orderDate: new Date().toISOString().split('T')[0],
+      totalPrice: finalTotal,
       userId: profile.id, 
       paymentMethodId: parseInt(formData.paymentMethodId),
       shippingOptionId: parseInt(formData.shippingOptionId),
@@ -120,19 +136,15 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
 
     try {
       await dispatch(createOrder(orderData)).unwrap();
-      // Refresh orders after creating a new one
       dispatch(fetchUserOrders(profile.id)); 
-      // Call success callback
       onCheckoutSuccess();
       onHide();
     } catch (err: any) {
-      // Error is handled by the slice, but we can show additional context
       setError('Error al procesar el pago. Por favor, intenta nuevamente.');
       console.error('Payment error:', err);
     }
   };
 
-  const finalTotal = totalAmount + selectedShippingPrice;
   const displayError = error || createOrderError;
   const isProcessing = createOrderLoading;
 
@@ -249,19 +261,70 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
                 </h6>
               </Card.Header>
               <Card.Body>
-                <div className="d-flex justify-content-between mb-2">
-                  <span>Subtotal:</span>
-                  <span>${totalAmount.toLocaleString()}</span>
-                </div>
-                <div className="d-flex justify-content-between mb-2">
-                  <span>Envío:</span>
-                  <span>${selectedShippingPrice.toLocaleString()}</span>
-                </div>
-                <hr />
-                <div className="d-flex justify-content-between">
-                  <strong>Total:</strong>
-                  <strong style={{ color: "#cc444b" }}>${finalTotal.toLocaleString()}</strong>
-                </div>
+                {orderSummary ? (
+                  <div>
+                    <div className="d-flex justify-content-between mb-2">
+                      <span>Subtotal:</span>
+                      <span>${orderSummary.subtotal.toLocaleString()}</span>
+                    </div>
+                    
+                    {orderSummary.appliedPromotions.length > 0 && (
+                      <div className="mb-2">
+                        <small className="text-success">
+                          <i className="bi bi-tag me-1"></i>
+                          Promociones aplicadas:
+                        </small>
+                        {orderSummary.appliedPromotions.map((promo, index) => (
+                          <div key={index} className="d-flex justify-content-between small text-success">
+                            <span className="ms-3">• {promo.promotionName} ({promo.categoryName})</span>
+                            <span>-${promo.discountAmount.toLocaleString()}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    
+                    {orderSummary.totalDiscounts > 0 && (
+                      <div className="d-flex justify-content-between mb-2 text-success">
+                        <span><strong>Total descuentos:</strong></span>
+                        <span><strong>-${orderSummary.totalDiscounts.toLocaleString()}</strong></span>
+                      </div>
+                    )}
+                    
+                    <div className="d-flex justify-content-between mb-2">
+                      <span>Envío:</span>
+                      <span>${orderSummary.shippingCost.toLocaleString()}</span>
+                    </div>
+                    <hr />
+                    <div className="d-flex justify-content-between">
+                      <strong>Total:</strong>
+                      <strong style={{ color: "#cc444b" }}>${orderSummary.finalTotal.toLocaleString()}</strong>
+                    </div>
+                    
+                    {orderSummary.totalDiscounts > 0 && (
+                      <div className="mt-2">
+                        <Badge bg="success">
+                          ¡Ahorras ${orderSummary.totalDiscounts.toLocaleString()}!
+                        </Badge>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <div className="d-flex justify-content-between mb-2">
+                      <span>Subtotal:</span>
+                      <span>${totalAmount.toLocaleString()}</span>
+                    </div>
+                    <div className="d-flex justify-content-between mb-2">
+                      <span>Envío:</span>
+                      <span>${selectedShippingPrice.toLocaleString()}</span>
+                    </div>
+                    <hr />
+                    <div className="d-flex justify-content-between">
+                      <strong>Total:</strong>
+                      <strong style={{ color: "#cc444b" }}>${(totalAmount + selectedShippingPrice).toLocaleString()}</strong>
+                    </div>
+                  </div>
+                )}
               </Card.Body>
             </Card>
           </Form>
@@ -288,7 +351,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
           ) : (
             <>
               <i className="bi bi-check-circle me-2"></i>
-              Confirmar pago (${finalTotal.toLocaleString()})
+              Confirmar pago ({orderSummary ? `$${orderSummary.finalTotal.toLocaleString()}` : `$${(totalAmount + selectedShippingPrice).toLocaleString()}`})
             </>
           )}
         </Button>

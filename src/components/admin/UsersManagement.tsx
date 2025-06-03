@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Button, Alert, Badge, Spinner, Collapse } from 'react-bootstrap';
+import { Modal, Button, Alert, Badge, Spinner, Collapse, Card } from 'react-bootstrap';
 import { getUsersWithRoles, updateUserRole, getAllRoles, addOrderStatus, getAvailableDeliveryStatuses } from '../../services/adminService';
 import { getUserOrdersWithStatus } from '../../services/orderService';
 import type { UserWithRoles, Role, AddOrderStatusRequest } from '../../services/adminService';
@@ -14,6 +14,7 @@ const UsersManagement: React.FC = () => {
   const [userOrders, setUserOrders] = useState<{ [userId: number]: OrderWithStatus[] }>({});
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
+  const [showOrderDetailModal, setShowOrderDetailModal] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<OrderWithStatus | null>(null);
   const [newRoleId, setNewRoleId] = useState<number | null>(null);
   const [newStatusId, setNewStatusId] = useState<number | null>(null);
@@ -45,44 +46,40 @@ const UsersManagement: React.FC = () => {
     }
   };
 
-    const handleRoleChange = async () => {
-        if (!selectedUser || !newRoleId) return;
+  const handleRoleChange = async () => {
+    if (!selectedUser || !newRoleId) return;
 
-        // Validar si el usuario ya tiene ese rol
-        const alreadyHasRole = selectedUser.roles.some(role => role.id === newRoleId);
-        if (alreadyHasRole) {
-            setAlert({ type: 'danger', message: 'El usuario ya tiene ese rol' });
-            setShowRoleModal(false);
-            setSelectedUser(null);
-            setNewRoleId(null);
-            return;
-        }
+    const alreadyHasRole = selectedUser.roles.some(role => role.id === newRoleId);
+    if (alreadyHasRole) {
+      setAlert({ type: 'danger', message: 'El usuario ya tiene ese rol' });
+      setShowRoleModal(false);
+      setSelectedUser(null);
+      setNewRoleId(null);
+      return;
+    }
 
-        try {
-            setModalLoading(true);
-            await updateUserRole(selectedUser.id, newRoleId);
-            setAlert({ type: 'success', message: 'Rol actualizado correctamente' });
-            await loadData();
-            setShowRoleModal(false);
-            setSelectedUser(null);
-            setNewRoleId(null);
-        } catch (error) {
-            setAlert({ type: 'danger', message: 'Error al actualizar el rol' });
-            console.error('Error updating role:', error);
-        } finally {
-            setModalLoading(false);
-        }
-    };
-
+    try {
+      setModalLoading(true);
+      await updateUserRole(selectedUser.id, newRoleId);
+      setAlert({ type: 'success', message: 'Rol actualizado correctamente' });
+      await loadData();
+      setShowRoleModal(false);
+      setSelectedUser(null);
+      setNewRoleId(null);
+    } catch (error) {
+      setAlert({ type: 'danger', message: 'Error al actualizar el rol' });
+      console.error('Error updating role:', error);
+    } finally {
+      setModalLoading(false);
+    }
+  };
 
   const handleToggleOrders = async (user: UserWithRoles) => {
     const isExpanded = expandedUsers[user.id];
     
     if (isExpanded) {
-      // Colapsar
       setExpandedUsers(prev => ({ ...prev, [user.id]: false }));
     } else {
-      // Expandir y cargar órdenes si no están cargadas
       setExpandedUsers(prev => ({ ...prev, [user.id]: true }));
       
       if (!userOrders[user.id]) {
@@ -114,7 +111,6 @@ const UsersManagement: React.FC = () => {
       await addOrderStatus(orderStatusData);
       setAlert({ type: 'success', message: 'Estado de orden actualizado correctamente' });
       
-      // Recargar órdenes del usuario
       if (selectedUser) {
         const orders = await getUserOrdersWithStatus(selectedUser.id);
         setUserOrders(prev => ({ ...prev, [selectedUser.id]: orders }));
@@ -129,6 +125,34 @@ const UsersManagement: React.FC = () => {
     } finally {
       setModalLoading(false);
     }
+  };
+
+  const handleViewOrderDetail = (order: OrderWithStatus) => {
+    setSelectedOrder(order);
+    setShowOrderDetailModal(true);
+  };
+
+  // Funciones para manejo de descuentos (igual que OrderList.tsx)
+  const hasDiscounts = (order: any) => {
+    return (order.discountAmount && order.discountAmount > 0) || 
+           (order.appliedPromotions && order.appliedPromotions.length > 0);
+  };
+
+  const getOriginalPrice = (order: any) => {
+    if (order.subtotalBeforeDiscount && order.subtotalBeforeDiscount > order.totalPrice) {
+      return order.subtotalBeforeDiscount;
+    }
+    return null;
+  };
+
+  const getImageUrl = (imageUrl: string) => {
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      return imageUrl;
+    }
+    if (imageUrl.startsWith('/uploads/')) {
+      return `${import.meta.env.VITE_API_BASE_URL}${imageUrl}`;
+    }
+    return imageUrl;
   };
 
   const getRoleBadgeColor = (roleName: string) => {
@@ -369,6 +393,23 @@ const UsersManagement: React.FC = () => {
                                           </Badge>
                                           <button
                                             className="btn btn-sm p-1"
+                                            onClick={() => handleViewOrderDetail(order)}
+                                            style={{
+                                              color: "#cc444b",
+                                              border: "1px solid #cc444b",
+                                              backgroundColor: "#ffffff",
+                                              width: "24px",
+                                              height: "24px",
+                                              display: "flex",
+                                              alignItems: "center",
+                                              justifyContent: "center"
+                                            }}
+                                            title="Ver detalles"
+                                          >
+                                            <i className="bi bi-eye" style={{ fontSize: "0.7rem" }}></i>
+                                          </button>
+                                          <button
+                                            className="btn btn-sm p-1"
                                             onClick={() => {
                                               setSelectedOrder(order);
                                               setSelectedUser(user);
@@ -385,6 +426,7 @@ const UsersManagement: React.FC = () => {
                                               alignItems: "center",
                                               justifyContent: "center"
                                             }}
+                                            title="Editar estado"
                                           >
                                             <i className="bi bi-pencil" style={{ fontSize: "0.7rem" }}></i>
                                           </button>
@@ -414,6 +456,17 @@ const UsersManagement: React.FC = () => {
                                           <span>Productos:</span>
                                           <span>${(order.subtotal || 0).toLocaleString()}</span>
                                         </div>
+                                        
+                                        {hasDiscounts(order) && (
+                                          <div className="d-flex justify-content-between small mb-1" style={{ color: "#28a745" }}>
+                                            <span>
+                                              <i className="bi bi-tag-fill me-1"></i>
+                                              Descuentos:
+                                            </span>
+                                            <span>-${((order as any).discountAmount || 0).toLocaleString()}</span>
+                                          </div>
+                                        )}
+                                        
                                         <div className="d-flex justify-content-between small mb-1">
                                           <span>Envío:</span>
                                           <span>${(order.shippingOption?.price || 0).toLocaleString()}</span>
@@ -421,15 +474,27 @@ const UsersManagement: React.FC = () => {
                                         <hr className="my-1" />
                                         <div className="d-flex justify-content-between">
                                           <strong style={{ fontSize: "0.9rem" }}>Total:</strong>
-                                          <strong style={{ fontSize: "0.9rem", color: "#cc444b" }}>
-                                            ${(order.totalPrice || 0).toLocaleString()}
-                                          </strong>
+                                          <div className="d-flex flex-column text-end">
+                                            <strong style={{ fontSize: "0.9rem", color: "#cc444b" }}>
+                                              ${(order.totalPrice || 0).toLocaleString()}
+                                            </strong>
+                                            {getOriginalPrice(order) && (
+                                              <small className="text-muted text-decoration-line-through">
+                                                ${getOriginalPrice(order)?.toLocaleString()}
+                                              </small>
+                                            )}
+                                          </div>
                                         </div>
                                       </div>
 
                                       <div className="mt-2">
                                         <small className="text-muted">
                                           {order.products.length} producto{order.products.length !== 1 ? 's' : ''}
+                                          {hasDiscounts(order) && (
+                                            <Badge bg="success" className="ms-2" style={{ fontSize: "0.6rem" }}>
+                                              {(order as any).appliedPromotions?.length || 1} promoción{((order as any).appliedPromotions?.length || 1) !== 1 ? 'es' : ''}
+                                            </Badge>
+                                          )}
                                         </small>
                                       </div>
                                     </div>
@@ -448,6 +513,250 @@ const UsersManagement: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Modal para ver detalles de orden */}
+      <Modal show={showOrderDetailModal} onHide={() => setShowOrderDetailModal(false)} size="lg" centered>
+        <Modal.Header closeButton style={{ borderBottom: "1px solid #ffebec" }}>
+          <Modal.Title style={{ color: "#cc444b", fontFamily: "Poppins" }}>
+            <i className="bi bi-receipt me-2"></i>
+            Detalles de Orden #{selectedOrder?.id}
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {selectedOrder && (
+            <>
+              {/* Información básica de la orden */}
+              <div className="mb-4 p-3 rounded" style={{ backgroundColor: "#fff0f1" }}>
+                <div className="row">
+                  <div className="col-md-6">
+                    <h6 style={{ color: "#cc444b" }}>Información de la Orden</h6>
+                    <p className="mb-1"><strong>Fecha:</strong> {new Date(selectedOrder.orderDate).toLocaleDateString()}</p>
+                    <p className="mb-1"><strong>Estado:</strong> 
+                      <Badge bg={getStatusBadgeColor(selectedOrder.currentStatus?.name || '')} className="ms-2">
+                        {selectedOrder.currentStatus?.name || 'Sin estado'}
+                      </Badge>
+                    </p>
+                    <p className="mb-0"><strong>Método de pago:</strong> {selectedOrder.paymentMethod?.name}</p>
+                  </div>
+                  <div className="col-md-6">
+                    <h6 style={{ color: "#cc444b" }}>Envío</h6>
+                    <p className="mb-1"><strong>Método:</strong> {selectedOrder.shippingOption?.name}</p>
+                    <p className="mb-0"><strong>Costo:</strong> ${(selectedOrder.shippingOption?.price || 0).toLocaleString()}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Promociones aplicadas - Estilo igual a OrderList */}
+              {hasDiscounts(selectedOrder) && (
+                <div className="mb-4">
+                  <h6 style={{ color: "#cc444b", fontWeight: "600" }}>
+                    <i className="bi bi-tag-fill me-2"></i>
+                    Descuentos aplicados
+                  </h6>
+                  <Card style={{ border: "2px solid #dee2e6" }}>
+                    <Card.Body className="py-2">
+                      {(selectedOrder as any).appliedPromotions && (selectedOrder as any).appliedPromotions.length > 0 ? (
+                        <>
+                          {(selectedOrder as any).appliedPromotions.map((promotion: any, index: number) => (
+                            <div 
+                              key={`${selectedOrder.id}-promo-${index}`}
+                              className="py-2"
+                              style={{ 
+                                borderBottom: index < (selectedOrder as any).appliedPromotions!.length - 1 ? "1px solid #dee2e6" : "none"
+                              }}
+                            >
+                              <div className="d-flex justify-content-between align-items-start mb-1">
+                                <span className="text-dark small fw-bold">
+                                  {promotion.promotionName}
+                                </span>
+                                <Badge bg="success" style={{ fontSize: '0.7rem' }}>
+                                  -{promotion.discountPercentage}%
+                                </Badge>
+                              </div>
+                              <div className="small text-muted mb-1">
+                                Categoría: {promotion.categoryName}
+                              </div>
+                              <div className="d-flex justify-content-between small">
+                                <span className="text-muted">Monto original:</span>
+                                <span>${promotion.originalAmount.toLocaleString()}</span>
+                              </div>
+                              <div className="d-flex justify-content-between small">
+                                <span className="text-success fw-bold">Descuento:</span>
+                                <span className="text-success fw-bold">-${promotion.discountAmount.toLocaleString()}</span>
+                              </div>
+                              <div className="d-flex justify-content-between small">
+                                <span className="text-dark">Monto final:</span>
+                                <span className="fw-bold">${promotion.finalAmount.toLocaleString()}</span>
+                              </div>
+                              {promotion.affectedProductIds && promotion.affectedProductIds.length > 0 && (
+                                <div className="small text-muted mt-1">
+                                  Productos afectados: {promotion.affectedProductIds.length}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                          
+                          {/* Resumen de ahorros */}
+                          <div className="mt-3 pt-2" style={{ borderTop: "1px solid #dee2e6" }}>
+                            <div className="d-flex justify-content-between">
+                              <strong className="text-success small">Total ahorrado:</strong>
+                              <strong className="text-success small">
+                                ${((selectedOrder as any).discountAmount || 0).toLocaleString()}
+                              </strong>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="py-2">
+                          <div className="d-flex justify-content-between align-items-center mb-2">
+                            <span className="text-dark small fw-bold">Descuento aplicado</span>
+                            <Badge bg="success" style={{ fontSize: '0.7rem' }}>
+                              {(selectedOrder as any).discountPercentage ? `-${(selectedOrder as any).discountPercentage}%` : 'Descuento'}
+                            </Badge>
+                          </div>
+                          <div className="d-flex justify-content-between small">
+                            <span className="text-success fw-bold">Monto descontado:</span>
+                            <span className="text-success fw-bold">-${((selectedOrder as any).discountAmount || 0).toLocaleString()}</span>
+                          </div>
+                          {(selectedOrder as any).subtotalBeforeDiscount && (
+                            <div className="d-flex justify-content-between small">
+                              <span className="text-muted">Subtotal original:</span>
+                              <span>${(selectedOrder as any).subtotalBeforeDiscount.toLocaleString()}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </Card.Body>
+                  </Card>
+                </div>
+              )}
+
+              {/* Lista de productos */}
+              <div className="mb-4">
+                <h6 style={{ color: "#cc444b", fontWeight: "600" }}>
+                  <i className="bi bi-box-seam me-2"></i>
+                  Productos Solicitados ({selectedOrder.products.length})
+                </h6>
+                <div className="row g-3">
+                  {selectedOrder.products.map((product, index) => (
+                    <div key={index} className="col-md-6">
+                      <div 
+                        className="p-3 rounded border d-flex"
+                        style={{ backgroundColor: "#ffffff", borderColor: "#ffebec" }}
+                      >
+                        {product.imageUrl && (
+                          <img
+                            src={getImageUrl(product.imageUrl)}
+                            alt={product.name}
+                            style={{
+                              width: "60px",
+                              height: "60px",
+                              objectFit: "cover",
+                              borderRadius: "6px",
+                              marginRight: "12px"
+                            }}
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        )}
+                        <div className="flex-grow-1">
+                          <h6 className="mb-2" style={{ fontWeight: "600", color: "#333" }}>
+                            {product.name || `Producto #${product.id}`}
+                          </h6>
+                          <div className="d-flex justify-content-between mb-1">
+                            <span className="text-muted">Cantidad:</span>
+                            <strong>{product.quantity}</strong>
+                          </div>
+                          <div className="d-flex justify-content-between mb-1">
+                            <span className="text-muted">Precio unitario:</span>
+                            <span>${(product.price || 0).toLocaleString()}</span>
+                          </div>
+                          <div className="d-flex justify-content-between">
+                            <span className="text-muted">Subtotal:</span>
+                            <strong style={{ color: "#cc444b" }}>
+                              ${((product.price || 0) * product.quantity).toLocaleString()}
+                            </strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Resumen financiero */}
+              <div className="p-3 rounded" style={{ backgroundColor: "#fff0f1" }}>
+                <h6 style={{ color: "#cc444b", fontWeight: "600", marginBottom: "16px" }}>
+                  Resumen Financiero
+                </h6>
+                
+                <div className="d-flex justify-content-between mb-2">
+                  <span>Subtotal (productos):</span>
+                  <span>${(selectedOrder.subtotal || 0).toLocaleString()}</span>
+                </div>
+                
+                {hasDiscounts(selectedOrder) && (
+                  <div className="d-flex justify-content-between mb-2" style={{ color: "#28a745" }}>
+                    <span>
+                      <i className="bi bi-tag-fill me-1"></i>
+                      Total descuentos:
+                    </span>
+                    <span>-${((selectedOrder as any).discountAmount || 0).toLocaleString()}</span>
+                  </div>
+                )}
+                
+                <div className="d-flex justify-content-between mb-2">
+                  <span>Costo de envío:</span>
+                  <span>${(selectedOrder.shippingOption?.price || 0).toLocaleString()}</span>
+                </div>
+                
+                <hr />
+                
+                <div className="d-flex justify-content-between">
+                  <strong style={{ fontSize: "1.1rem" }}>Total Final:</strong>
+                  <strong style={{ fontSize: "1.1rem", color: "#cc444b" }}>
+                    ${(selectedOrder.totalPrice || 0).toLocaleString()}
+                  </strong>
+                </div>
+
+                {hasDiscounts(selectedOrder) && (
+                  <div className="mt-2 text-center">
+                    <small style={{ color: "#28a745" }}>
+                      <i className="bi bi-check-circle me-1"></i>
+                      El cliente ahorró ${((selectedOrder as any).discountAmount || 0).toLocaleString()} con promociones
+                    </small>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </Modal.Body>
+        <Modal.Footer style={{ borderTop: "1px solid #ffebec" }}>
+          <Button 
+            variant="secondary" 
+            onClick={() => setShowOrderDetailModal(false)}
+          >
+            Cerrar
+          </Button>
+          {selectedOrder && (
+            <Button 
+              onClick={() => {
+                setShowOrderDetailModal(false);
+                setNewStatusId(null);
+                setShowStatusModal(true);
+              }}
+              style={{
+                backgroundColor: "#cc444b",
+                borderColor: "#cc444b"
+              }}
+            >
+              <i className="bi bi-pencil me-2"></i>
+              Editar Estado
+            </Button>
+          )}
+        </Modal.Footer>
+      </Modal>
 
       {/* Modal para cambiar rol */}
       <Modal show={showRoleModal} onHide={() => setShowRoleModal(false)} centered>

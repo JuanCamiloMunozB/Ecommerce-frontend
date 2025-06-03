@@ -3,6 +3,13 @@ import { Form, Button, Alert, Spinner, Card, Row, Col } from 'react-bootstrap';
 import { useAppDispatch, useAppSelector } from '../../hooks/store';
 import { updateUserProfile, type UpdateUserProfileRequest } from '../../services/userProfileService';
 import { setToken, setUserProfile } from '../../store/slices/userSlice';
+import { 
+  getUserPreferences, 
+  saveUserPreferences, 
+  type UserPreference 
+} from '../../services/promotionService';
+import { getCategories } from '../../services/productService';
+import { type Category } from '../../types/interfaces';
 
 const UserProfileEdit: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -19,17 +26,58 @@ const UserProfileEdit: React.FC = () => {
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Estados para preferencias
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [userPreferences, setUserPreferences] = useState<UserPreference | null>(null);
+  const [selectedCategories, setSelectedCategories] = useState<number[]>([]);
+  const [preferencesLoading, setPreferencesLoading] = useState(true);
+  const [preferencesError, setPreferencesError] = useState<string | null>(null);
+
   // Cargar datos del perfil actual
   useEffect(() => {
     if (profile) {
       setFormData({
         username: profile.username || '',
         email: profile.email || '',
-        password: null, // No mostrar la contraseña actual
+        password: null,
         address: profile.address || ''
       });
     }
   }, [profile]);
+
+  // Cargar categorías y preferencias del usuario
+  useEffect(() => {
+    const loadCategoriesAndPreferences = async () => {
+      if (!profile?.id) return;
+
+      try {
+        setPreferencesLoading(true);
+        
+        // Cargar categorías
+        const categoriesData = await getCategories();
+        setCategories(categoriesData);
+
+        // Cargar preferencias del usuario
+        try {
+          const preferences = await getUserPreferences();
+          setUserPreferences(preferences);
+          setSelectedCategories(preferences.categoryIds);
+          setPreferencesError(null);
+        } catch (prefError) {
+          console.error('Error loading preferences:', prefError);
+          setPreferencesError('No se pudieron cargar las preferencias actuales');
+          setSelectedCategories([]);
+        }
+      } catch (error) {
+        console.error('Error loading categories:', error);
+        setPreferencesError('No se pudieron cargar las categorías');
+      } finally {
+        setPreferencesLoading(false);
+      }
+    };
+
+    loadCategoriesAndPreferences();
+  }, [profile?.id]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -37,7 +85,17 @@ const UserProfileEdit: React.FC = () => {
       ...prev,
       [name]: value
     }));
-    // Limpiar mensaje cuando el usuario empiece a escribir
+    if (message) setMessage(null);
+  };
+
+  const handleCategoryChange = (categoryId: number) => {
+    setSelectedCategories(prev => {
+      if (prev.includes(categoryId)) {
+        return prev.filter(id => id !== categoryId);
+      } else {
+        return [...prev, categoryId];
+      }
+    });
     if (message) setMessage(null);
   };
 
@@ -68,6 +126,7 @@ const UserProfileEdit: React.FC = () => {
 
     setLoading(true);
     try {
+      // Actualizar perfil
       const response = await updateUserProfile(profile.id, formData);
       dispatch(setToken(response.jwt));
       dispatch(setUserProfile({
@@ -80,12 +139,24 @@ const UserProfileEdit: React.FC = () => {
         ordersIds: response.ordersIds,
         rolesIds: response.rolesIds
       }));
-      console.log('Perfil actualizado:', response);
 
-      setMessage({ type: 'success', text: 'Perfil actualizado exitosamente' });
+      // Actualizar preferencias de categorías
+      try {
+        await saveUserPreferences(selectedCategories);
+        console.log('Preferencias actualizadas:', selectedCategories);
+      } catch (prefError) {
+        console.error('Error updating preferences:', prefError);
+        // No fallar completamente si las preferencias fallan
+      }
+
+      setMessage({ type: 'success', text: 'Perfil y preferencias actualizados exitosamente' });
       setFormData(prev => ({ ...prev, password: '' }));
     } catch (error: any) {
       console.error('Error updating profile:', error);
+      setMessage({ 
+        type: 'error', 
+        text: error.response?.data?.message || 'Error al actualizar el perfil' 
+      });
     } finally {
       setLoading(false);
     }
@@ -122,6 +193,7 @@ const UserProfileEdit: React.FC = () => {
         )}
 
         <Form onSubmit={handleSubmit}>
+          {/* Información básica */}
           <Row>
             <Col md={6}>
               <Form.Group className="mb-3">
@@ -209,6 +281,62 @@ const UserProfileEdit: React.FC = () => {
             </Col>
           </Row>
 
+          {/* Sección de preferencias de notificaciones */}
+          <hr className="my-4" />
+          <Row>
+            <Col md={12}>
+              <Form.Group className="mb-3">
+                <Form.Label className="fw-bold">
+                  <i className="bi bi-bell me-2" style={{ color: "#cc444b" }}></i>
+                  Preferencias de notificaciones promocionales
+                </Form.Label>
+                <Form.Text className="d-block text-muted mb-3">
+                  Selecciona las categorías de productos de las cuales deseas recibir notificaciones de promociones y descuentos.
+                </Form.Text>
+
+                {preferencesLoading ? (
+                  <div className="d-flex align-items-center py-3">
+                    <Spinner size="sm" style={{ color: "#cc444b" }} className="me-2" />
+                    <span className="text-muted">Cargando categorías...</span>
+                  </div>
+                ) : preferencesError ? (
+                  <Alert variant="warning" className="py-2">
+                    <i className="bi bi-exclamation-triangle me-2"></i>
+                    {preferencesError}
+                  </Alert>
+                ) : (
+                  <div className="border rounded p-3" style={{ backgroundColor: "#f8f9fa" }}>
+                    <Row>
+                      {categories.map((category) => (
+                        <Col md={4} key={category.id} className="mb-2">
+                          <Form.Check
+                            type="checkbox"
+                            id={`category-${category.id}`}
+                            label={category.name}
+                            checked={selectedCategories.includes(category.id)}
+                            onChange={() => handleCategoryChange(category.id)}
+                            style={{ 
+                              accentColor: "#cc444b"
+                            }}
+                          />
+                        </Col>
+                      ))}
+                    </Row>
+                    
+                    {selectedCategories.length > 0 && (
+                      <div className="mt-3 pt-2" style={{ borderTop: "1px solid #dee2e6" }}>
+                        <small className="text-muted">
+                          <i className="bi bi-info-circle me-1"></i>
+                          Categorías seleccionadas: {selectedCategories.length}
+                        </small>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </Form.Group>
+            </Col>
+          </Row>
+
           <div className="d-flex justify-content-end gap-2 mt-4">
             <Button
               variant="outline-secondary"
@@ -221,6 +349,7 @@ const UserProfileEdit: React.FC = () => {
                     password: '',
                     address: profile.address || ''
                   });
+                  setSelectedCategories(userPreferences?.categoryIds || []);
                   setMessage(null);
                 }
               }}

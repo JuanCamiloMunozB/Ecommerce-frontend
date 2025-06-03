@@ -128,6 +128,8 @@ export interface ProductsListProps {
   categories?: Category[];
   availabilities?: Availability[];
   refreshCart?: () => void;
+  activeCategory?: number;
+  activeCategoryName?: string;
 }
 
 export interface CartState {

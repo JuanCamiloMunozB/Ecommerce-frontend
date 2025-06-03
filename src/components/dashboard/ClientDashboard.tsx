@@ -65,6 +65,13 @@ const ClientDashboard = ({
     if (tabKey) setActiveTab(tabKey);
   };
 
+  // Obtener el nombre de la categoría activa
+  const getActiveCategoryName = () => {
+    if (!activeCategory) return undefined;
+    const category = categories.find(cat => cat.id === activeCategory);
+    return category?.name;
+  };
+
   // Estilos para las pestañas
   const getTabStyle = (tabKey: string) => {
     return {
@@ -153,11 +160,20 @@ const ClientDashboard = ({
           <div className="col-md-9">
             <h4 className="mb-4" style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins" }}>
               Catálogo de productos
+              {activeCategory && (
+                <span className="text-muted fw-normal ms-2" style={{ fontSize: "1rem" }}>
+                  • {getActiveCategoryName()}
+                </span>
+              )}
             </h4>
             
             <ProductsList 
               products={paginatedProducts} 
               refreshCart={fetchCart}
+              categories={categories}
+              availabilities={availabilities}
+              activeCategory={activeCategory}
+              activeCategoryName={getActiveCategoryName()}
             />
 
             <div className="mt-4 d-flex justify-content-center gap-3">
