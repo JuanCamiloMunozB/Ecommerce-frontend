@@ -53,7 +53,6 @@ export interface ProductFilters {
   name?: string;
 }
 
-
 export interface DashboardProps {
   products: Product[];
   categories: Category[];
@@ -140,17 +139,6 @@ export interface CartState {
   error: string | null;
 }
 
-export interface Product {
-  id: number;
-  name: string;
-  description: string;
-  price: number;
-  imageUrl: string;
-  stock: number;
-  categoryId: number;
-  availabilityId: number;
-}
-
 export interface ProductsState {
   list: Product[];
 }
@@ -235,4 +223,69 @@ export interface OrderWithStatus extends Order {
   shippingOption?: ShippingOption;
   statusUpdatedDate?: string;
   subtotal?: number;
+}
+
+// WebSocket Notification Types
+export interface WebSocketMessage {
+  type: string;
+  timestamp: number;
+}
+
+export interface WebSocketOutgoingMessage extends WebSocketMessage {
+  type: 'request_personalized_promotions' | 'ping';
+}
+
+export interface WebSocketIncomingMessage extends WebSocketMessage {
+  type: 'welcome' | 'promotion_notification' | 'personal_promotion' | 'personalized_promotions_requested';
+}
+
+export interface WelcomeMessage extends WebSocketIncomingMessage {
+  type: 'welcome';
+  message: string;
+  sessionId: string;
+}
+
+export interface PromotionNotificationMessage extends WebSocketIncomingMessage {
+  type: 'promotion_notification';
+  data: {
+    id: number;
+    name: string;
+    discountPercentage: number;
+    categoryName: string;
+    isActive: boolean;
+  };
+}
+
+export interface PersonalPromotionMessage extends WebSocketIncomingMessage {
+  type: 'personal_promotion';
+  userId: number;
+  promotion: {
+    id: number;
+    name: string;
+    discount: string;
+    category: string;
+  };
+}
+
+export interface NotificationItem {
+  id: string;
+  type: 'promotion' | 'personal_promotion' | 'system';
+  title: string;
+  message: string;
+  timestamp: number;
+  read: boolean;
+  data?: Record<string, unknown>;
+}
+
+export interface WebSocketState {
+  connected: boolean;
+  connecting: boolean;
+  error: string | null;
+  activeConnections: number;
+}
+
+export interface NotificationsState {
+  notifications: NotificationItem[];
+  unreadCount: number;
+  webSocket: WebSocketState;
 }

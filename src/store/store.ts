@@ -6,17 +6,22 @@ import userReducer from './slices/userSlice';
 import productsReducer from './slices/productsSlice';
 import cartReducer from './slices/cartSlice';
 import orderReducer from './slices/orderSlice';
+import notificationsReducer from './slices/notificationsSlice';
 
 const rootReducer = combineReducers({
   user: userReducer,
   products: productsReducer,
   cart: cartReducer,
   orders: orderReducer,
+  notifications: notificationsReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;
 
-const persistedReducer = persistReducer(persistConfig, rootReducer);
+const persistedReducer = persistReducer(
+  persistConfig as any, 
+  rootReducer
+);
 
 export const store = configureStore({
   reducer: persistedReducer,

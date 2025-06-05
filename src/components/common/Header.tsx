@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../hooks/store';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { clearToken } from '../../store/slices/userSlice';
+import NotificationCenter from '../notifications/NotificationCenter';
 
 const hideOnRoutes = ['/auth', '/'];
 
@@ -35,8 +36,7 @@ const Header = () => {
               <span style={{ color: "#cc444b" }}>JugandoAndo</span>
             </h1>
           </Link>
-          
-          <nav className="d-flex align-items-center gap-4">
+            <nav className="d-flex align-items-center gap-4">
             <Link
               to="/dashboard"
               className="text-decoration-none fw-semibold"
@@ -50,6 +50,9 @@ const Header = () => {
               <i className="bi bi-house-door me-1"></i>
               Inicio
             </Link>
+
+            {/* Notification Center */}
+            <NotificationCenter />
 
             <button
               className="btn fw-semibold px-4 py-2"

@@ -9,6 +9,7 @@ import { getMyCart } from '../../services/cartService';
 import { setCartItems, setCartLoading, setCartError } from '../../store/slices/cartSlice';
 import type { ClientDashboardProps } from '../../types/interfaces';
 import UserProfile from '../profile/UserProfile';
+import PromotionsTab from '../promotions/PromotionsTab';
 
 const PAGE_SIZE = 6;
 
@@ -121,13 +122,21 @@ const ClientDashboard = ({
                 )}
               </span>
             }
-          />
-          <Tab 
+          />          <Tab 
             eventKey="orders" 
             title={
               <span style={getTabStyle("orders")}>
                 <i className="bi bi-bag-check me-2"></i>
                 Mis órdenes
+              </span>
+            }
+          />
+          <Tab 
+            eventKey="promotions" 
+            title={
+              <span style={getTabStyle("promotions")}>
+                <i className="fas fa-gift me-2"></i>
+                Promociones
               </span>
             }
           />
@@ -222,15 +231,21 @@ const ClientDashboard = ({
             <CartList refreshCart={fetchCart} />
           </div>
         </div>
-      )}
-
-      {activeTab === "orders" && (
+      )}      {activeTab === "orders" && (
         <div className="row mt-4">
           <div className="col-12">
             <h4 className="mb-4" style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins" }}>
               Mis órdenes
             </h4>
             <OrdersList />
+          </div>
+        </div>
+      )}
+
+      {activeTab === "promotions" && (
+        <div className="row mt-4">
+          <div className="col-12">
+            <PromotionsTab />
           </div>
         </div>
       )}

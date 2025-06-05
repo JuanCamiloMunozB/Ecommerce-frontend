@@ -7,22 +7,13 @@ import { store, persistor } from './store/store';
 import App from './App';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
-
-const LoadingComponent = () => (
-  <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh' }}>
-    <div className="text-center">
-      <div className="spinner-border" style={{ color: "#cc444b" }} role="status">
-        <span className="visually-hidden">Cargando...</span>
-      </div>
-      <p className="mt-3">Cargando aplicación...</p>
-    </div>
-  </div>
-);
+import '@fortawesome/fontawesome-free/css/all.min.css';
+import Loading from './components/Loading';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <Provider store={store}>
-      <PersistGate loading={<LoadingComponent />} persistor={persistor}>
+      <PersistGate loading={<Loading />} persistor={persistor}>
         <BrowserRouter basename="/g1/tulios/frontend/">
           <App />
         </BrowserRouter>
