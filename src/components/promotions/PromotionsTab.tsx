@@ -1,43 +1,19 @@
-import React, { useState } from 'react';
-import { Card, Button, Badge, Row, Col, Spinner } from 'react-bootstrap';
-import { useWebSocket } from '../../hooks/useWebSocket';
+import { Card, Badge, Row, Col } from 'react-bootstrap';
 import { useNotifications } from '../../hooks/useNotifications';
 import ConnectionStatus from '../notifications/ConnectionStatus';
 
 const PromotionsTab: React.FC = () => {
-  const { 
-    isConnected, 
-    requestPersonalizedPromotions,
-    activeConnections 
-  } = useWebSocket();
-  
+
   const { 
     getNotificationsByType, 
     getRecentNotifications,
     markAsRead 
   } = useNotifications();
 
-  const [requestingPromotions, setRequestingPromotions] = useState(false);
-
   // Get promotion notifications
   const promotionNotifications = getNotificationsByType('promotion');
   const personalPromotions = getNotificationsByType('personal_promotion');
   const recentNotifications = getRecentNotifications(5);
-
-  const handleRequestPromotions = async () => {
-    if (!isConnected) {
-      alert('No hay conexión al servidor. Por favor, verifica que el backend esté corriendo.');
-      return;
-    }
-    
-    setRequestingPromotions(true);
-    requestPersonalizedPromotions();
-    
-    // Reset loading state after a delay
-    setTimeout(() => {
-      setRequestingPromotions(false);
-    }, 2000);
-  };
 
   const handleNotificationClick = (notificationId: string) => {
     markAsRead(notificationId);
@@ -55,51 +31,6 @@ const PromotionsTab: React.FC = () => {
         </h4>
         <ConnectionStatus/>
       </div>
-
-      {/* Action Section */}
-      <Card className="mb-4">
-        <Card.Body>
-          <Row className="align-items-center">
-            <Col md={8}>
-              <h5 className="mb-2">
-                <i className="fas fa-magic me-2" style={{ color: "#cc444b" }}></i>
-                Solicitar Promociones Personalizadas
-              </h5>
-              <p className="text-muted mb-0">
-                Recibe ofertas especiales basadas en tus preferencias y historial de compras.
-                {isConnected && activeConnections > 1 && (
-                  <small className="d-block mt-1">
-                    <i className="fas fa-users me-1"></i>
-                    {activeConnections} usuarios conectados recibiendo promociones
-                  </small>
-                )}
-              </p>
-            </Col>
-            <Col md={4} className="text-end">
-              <div className="d-flex gap-2 justify-content-end">
-                <Button
-                  variant="primary"
-                  onClick={handleRequestPromotions}
-                  disabled={!isConnected || requestingPromotions}
-                  style={{ backgroundColor: "#cc444b", borderColor: "#cc444b" }}
-                >
-                  {requestingPromotions ? (
-                    <>
-                      <Spinner animation="border" size="sm" className="me-2" />
-                      Solicitando...
-                    </>
-                  ) : (
-                    <>
-                      <i className="fas fa-gift me-2"></i>
-                      Solicitar Promociones
-                    </>
-                  )}
-                </Button>
-              </div>
-            </Col>
-          </Row>
-        </Card.Body>
-      </Card>
 
       <Row>
         {/* Personal Promotions */}
