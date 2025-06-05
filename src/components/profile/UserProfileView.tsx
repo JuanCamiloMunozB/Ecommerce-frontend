@@ -17,10 +17,12 @@ const UserProfileView: React.FC = () => {
         setPreferencesLoading(true);
         const preferences = await getUserPreferences();
         setUserPreferences(preferences);
-        setPreferencesError(null);
-      } catch (error: any) {
+        setPreferencesError(null);      } catch (error: unknown) {
         console.error('Error fetching user preferences:', error);
-        setPreferencesError('No se pudieron cargar las preferencias');
+        const errorMessage = error && typeof error === 'object' && 'message' in error
+          ? (error as { message: string }).message
+          : 'No se pudieron cargar las preferencias';
+        setPreferencesError(errorMessage);
       } finally {
         setPreferencesLoading(false);
       }

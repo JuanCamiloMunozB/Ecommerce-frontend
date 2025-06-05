@@ -120,13 +120,14 @@ const AddPromotionModal: React.FC<AddPromotionModalProps> = ({
       setTimeout(() => {
         onHide();
         setSuccess(null);
-      }, 1500);
-
-    } catch (error: any) {
+      }, 1500);    } catch (error: unknown) {
       console.error('Error creating promotion:', error);
-      const errorMessage = error.response?.data?.message || 
-                          error.response?.data?.error || 
-                          'Error al crear la promoción';
+      const errorMessage = error instanceof Error && 'response' in error && 
+                          typeof error.response === 'object' && error.response !== null &&
+                          'data' in error.response && typeof error.response.data === 'object' && 
+                          error.response.data !== null
+                          ? (error.response.data as any).message || (error.response.data as any).error
+                          : 'Error al crear la promoción';
       setError(errorMessage);
     } finally {
       setLoading(false);

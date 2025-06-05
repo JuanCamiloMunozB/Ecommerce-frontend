@@ -147,15 +147,15 @@ const UserProfileEdit: React.FC = () => {
       } catch (prefError) {
         console.error('Error updating preferences:', prefError);
         // No fallar completamente si las preferencias fallan
-      }
-
-      setMessage({ type: 'success', text: 'Perfil y preferencias actualizados exitosamente' });
-      setFormData(prev => ({ ...prev, password: '' }));
-    } catch (error: any) {
+      }      setMessage({ type: 'success', text: 'Perfil y preferencias actualizados exitosamente' });
+      setFormData(prev => ({ ...prev, password: '' }));    } catch (error: unknown) {
       console.error('Error updating profile:', error);
+      const errorMessage = error && typeof error === 'object' && 'response' in error
+        ? (error as { response?: { data?: { message?: string } } }).response?.data?.message
+        : 'Error al actualizar el perfil';
       setMessage({ 
         type: 'error', 
-        text: error.response?.data?.message || 'Error al actualizar el perfil' 
+        text: errorMessage || 'Error al actualizar el perfil'
       });
     } finally {
       setLoading(false);

@@ -85,11 +85,10 @@ const EditProductModal: React.FC<EditProductModalProps> = ({
   const uploadImage = async (): Promise<string | null> => {
     if (!selectedImage) return null;
 
-    setImageUploading(true);
-    try {
+    setImageUploading(true);    try {
       const imageUrl = await uploadProductImage(selectedImage);
       return imageUrl;
-    } catch (error) {
+    } catch {
       setError('Error al subir la imagen. Intente nuevamente.');
       return null;
     } finally {

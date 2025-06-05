@@ -1,16 +1,20 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { UserState, UserProfile } from '../../types/interfaces';
+interface Authority {
+  authority: string;
+}
+
 function decodeTokenRoles(token: string | null): string[] {
   if (!token) return [];
   try {
     const payload = JSON.parse(atob(token.split('.')[1]));
-    return (payload?.authorities || []).map((r: any) => {
+    return (payload?.authorities || []).map((r: Authority) => {
       if (r.authority === 'ROLE_ADMIN') return 'admin';
       if (r.authority === 'ROLE_CLIENT') return 'client';
       return r.authority;
     });
-  } catch (e) {
+  } catch {
     console.error('Token inválido al decodificar');
     return [];
   }

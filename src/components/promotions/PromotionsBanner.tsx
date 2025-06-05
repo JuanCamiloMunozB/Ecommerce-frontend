@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Alert, Badge, Button, Collapse } from 'react-bootstrap';
 import { getActivePromotions, getPromotionsByCategory, type Promotion } from '../../services/promotionService';
 import AddPromotionModal from './AddPromotionModal';
@@ -25,7 +25,7 @@ const PromotionsBanner: React.FC<PromotionsBannerProps> = ({
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
 
-  const fetchPromotions = async () => {
+  const fetchPromotions = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -46,11 +46,11 @@ const PromotionsBanner: React.FC<PromotionsBannerProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [categoryId]);
 
   useEffect(() => {
     fetchPromotions();
-  }, [categoryId]);
+  }, [fetchPromotions]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('es-ES', {

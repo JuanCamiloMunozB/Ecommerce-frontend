@@ -1,4 +1,4 @@
-import type { ProductFiltersProps } from "../../types/interfaces";
+import type { ProductFiltersProps, Category, Availability } from "../../types/interfaces";
 
 const ProductFilters: React.FC<ProductFiltersProps> = ({
   title,
@@ -42,7 +42,7 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({
             </button>
           </li>
           
-          {categories.map((cat: any) => (
+          {categories.map((cat: Category) => (
             <li className="mb-2" key={cat.id}>
               <button 
                 className={`category-btn w-100 text-start p-2 border-0 ${activeCategory === cat.id ? 'active' : ''}`}
@@ -141,7 +141,7 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({
             onBlur={(e) => e.target.style.boxShadow = ""}
           >
             <option value="">Todas las disponibilidades</option>
-            {availabilities.map((a: any) => (
+            {availabilities.map((a: Availability) => (
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
           </select>
@@ -157,13 +157,12 @@ const ProductFilters: React.FC<ProductFiltersProps> = ({
               border: "none",
               transition: "all 0.2s ease",
               boxShadow: "0 2px 4px rgba(204, 68, 75, 0.25)"
-            }}
-            onClick={() => {
+            }}            onClick={() => {
               // Clear all filters
-              handleInputChange({ target: { name: 'name', value: '' } } as any);
-              handleInputChange({ target: { name: 'minPrice', value: '' } } as any);
-              handleInputChange({ target: { name: 'maxPrice', value: '' } } as any);
-              handleInputChange({ target: { name: 'availabilityId', value: '' } } as any);
+              handleInputChange({ target: { name: 'name', value: '' } } as React.ChangeEvent<HTMLInputElement>);
+              handleInputChange({ target: { name: 'minPrice', value: '' } } as React.ChangeEvent<HTMLInputElement>);
+              handleInputChange({ target: { name: 'maxPrice', value: '' } } as React.ChangeEvent<HTMLInputElement>);
+              handleInputChange({ target: { name: 'availabilityId', value: '' } } as React.ChangeEvent<HTMLSelectElement>);
               handleCategoryClick(undefined);
             }}
             onMouseOver={(e) => {

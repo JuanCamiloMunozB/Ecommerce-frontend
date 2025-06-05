@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Modal, Form, Button, Alert, Card, Badge } from 'react-bootstrap';
 import { getPaymentMethods, getShippingOptions } from '../../services/orderService';
 import { getCartSummary, type OrderSummary } from '../../services/promotionService';
@@ -36,23 +36,9 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
     shippingOptionId: '',
     notes: ''
   });
-
   const [selectedShippingPrice, setSelectedShippingPrice] = useState(0);
 
-  useEffect(() => {
-    if (show) {
-      fetchData();
-      dispatch(clearCreateOrderError());
-    }
-  }, [show, dispatch]);
-
-  useEffect(() => {
-    if (formData.shippingOptionId) {
-      loadOrderSummary();
-    }
-  }, [formData.shippingOptionId]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -74,9 +60,9 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [profile?.id]);
 
-  const loadOrderSummary = async () => {
+  const loadOrderSummary = useCallback(async () => {
     try {
       const shippingOptionId = parseInt(formData.shippingOptionId);
       const summary = await getCartSummary(shippingOptionId);
@@ -84,7 +70,20 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
     } catch (error) {
       console.error('Error loading order summary:', error);
     }
-  };
+  }, [formData.shippingOptionId]);
+
+  useEffect(() => {
+    if (show) {
+      fetchData();
+      dispatch(clearCreateOrderError());
+    }
+  }, [show, dispatch, fetchData]);
+
+  useEffect(() => {
+    if (formData.shippingOptionId) {
+      loadOrderSummary();
+    }
+  }, [formData.shippingOptionId, loadOrderSummary]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -127,9 +126,8 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
       totalPrice: finalTotal,
       userId: profile.id, 
       paymentMethodId: parseInt(formData.paymentMethodId),
-      shippingOptionId: parseInt(formData.shippingOptionId),
-      products: items.map(item => ({
-        id: item.productId,
+      shippingOptionId: parseInt(formData.shippingOptionId),      products: items.map(item => ({
+        productId: item.productId,
         quantity: item.quantity
       }))
     };
@@ -139,7 +137,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
       dispatch(fetchUserOrders(profile.id)); 
       onCheckoutSuccess();
       onHide();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError('Error al procesar el pago. Por favor, intenta nuevamente.');
       console.error('Payment error:', err);
     }
