@@ -109,6 +109,13 @@ const UsersManagement: React.FC = () => {
         try {
           setOrdersLoading(prev => ({ ...prev, [user.id]: true }));
           const orders = await getUserOrdersWithStatus(user.id);
+          
+          // Debug: Log the orders structure for admin panel
+          console.log(`Admin - User ${user.id} orders:`, orders);
+          orders.forEach(order => {
+            console.log(`Admin - Order ${order.id} status history:`, order.statusHistory);
+          });
+          
           setUserOrders(prev => ({ ...prev, [user.id]: orders }));
         } catch (error) {
           setAlert({ type: 'danger', message: 'Error al cargar las órdenes del usuario' });
@@ -942,10 +949,21 @@ const UsersManagement: React.FC = () => {
                     }}
                   >
                     {selectedOrder.statusHistory.map((status, index) => (
-                      <div key={index} className="d-flex justify-content-between small mb-1 pb-1 border-bottom">
-                        <Badge bg={getStatusBadgeColor(status.statusName || '')} style={{ fontSize: "0.7rem" }}>
-                          {status.statusName}
-                        </Badge>
+                      <div key={`${selectedOrder.id}-${status.deliveryStatusId}-${index}`} className="d-flex justify-content-between small mb-1 pb-1 border-bottom">
+                        <div className="d-flex align-items-center">
+                          <div 
+                            className="rounded-circle me-2"
+                            style={{
+                              width: "8px",
+                              height: "8px",
+                              backgroundColor: index === 0 ? "#cc444b" : "#dee2e6",
+                              border: "1px solid #adb5bd"
+                            }}
+                          ></div>
+                          <Badge bg={getStatusBadgeColor(status.statusName || '')} style={{ fontSize: "0.7rem" }}>
+                            {status.statusName || `Estado ${status.deliveryStatusId}`}
+                          </Badge>
+                        </div>
                         <span className="text-muted">
                           {new Date(status.date).toLocaleDateString()}
                         </span>

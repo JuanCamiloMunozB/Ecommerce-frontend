@@ -91,13 +91,41 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
             getShippingOptionById(order.shippingOptionId).catch(() => ({ id: order.shippingOptionId, name: 'Envío desconocido', price: 0 }))
           ]);
 
+          // Debug: Log the status history structure
+          console.log(`Order ${order.id} status history:`, statusHistory);
+
+          // Enriquecer el historial de estados con nombres de estados
+          const enrichedStatusHistory = await Promise.all(
+            statusHistory.map(async (status: any) => {
+              try {
+                const deliveryStatus = await getDeliveryStatus(status.deliveryStatusId);
+                return {
+                  orderId: status.orderId,
+                  deliveryStatusId: status.deliveryStatusId,
+                  date: status.date,
+                  statusName: deliveryStatus.name
+                };
+              } catch (error) {
+                console.warn(`Could not get delivery status name for status ${status.deliveryStatusId}:`, error);
+                return {
+                  orderId: status.orderId,
+                  deliveryStatusId: status.deliveryStatusId,
+                  date: status.date,
+                  statusName: `Estado #${status.deliveryStatusId}`
+                };
+              }
+            })
+          );
+
+          // Ordenar el historial por fecha (más reciente primero)
+          const sortedStatusHistory = enrichedStatusHistory.sort((a, b) => 
+            new Date(b.date).getTime() - new Date(a.date).getTime()
+          );
+
           // Obtener el estado actual (el más reciente del historial)
           let currentStatus: DeliveryStatus | undefined;
-          if (statusHistory.length > 0) {
-            // Ordenar por fecha descendente y tomar el más reciente
-            const sortedHistory = statusHistory.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-            const latestStatus = sortedHistory[0];
-            
+          if (sortedStatusHistory.length > 0) {
+            const latestStatus = sortedStatusHistory[0];
             try {
               currentStatus = await getDeliveryStatus(latestStatus.deliveryStatusId);
             } catch {
@@ -115,7 +143,7 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
             ...order,
             products: productsWithDetails,
             currentStatus,
-            statusHistory,
+            statusHistory: sortedStatusHistory,
             paymentMethod,
             shippingOption,
             subtotal: calculatedSubtotal

@@ -214,7 +214,9 @@ const ProductsReport: React.FC = () => {
             <Card.Body>
               <h5 style={{ color: "#cc444b" }}>Precio Promedio</h5>
               <h3 style={{ color: "#dc3545", fontWeight: "800" }}>
-                ${sortedProducts.length > 0 ? (sortedProducts.reduce((sum, product) => sum + product.currentPrice, 0) / sortedProducts.length).toLocaleString() : '0'}
+                ${sortedProducts.length > 0 ? 
+                  (sortedProducts.reduce((sum, product) => sum + product.currentPrice, 0) / sortedProducts.length).toFixed(0) : 
+                  '0'}
               </h3>
             </Card.Body>
           </Card>

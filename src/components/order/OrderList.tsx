@@ -16,6 +16,20 @@ const OrdersList: React.FC = () => {
     }
   }, [dispatch, profile?.id]);
 
+  // Debug: Log orders structure when they change
+  useEffect(() => {
+    if (orders.length > 0) {
+      console.log('Orders data structure:', orders);
+      orders.forEach(order => {
+        console.log(`Order ${order.id}:`, {
+          statusHistory: order.statusHistory,
+          currentStatus: order.currentStatus,
+          appliedPromotions: order.appliedPromotions
+        });
+      });
+    }
+  }, [orders]);
+
   const handleRetry = () => {
     if (profile?.id) {
       dispatch(clearOrderError());
@@ -394,7 +408,7 @@ const OrdersList: React.FC = () => {
                           {order.statusHistory && order.statusHistory.length > 0 ? (
                             order.statusHistory.map((status, index) => (
                               <Row 
-                                key={`${order.id}-status-${index}`} 
+                                key={`${order.id}-status-${status.deliveryStatusId}-${index}`} 
                                 className="align-items-center py-2"
                                 style={{ 
                                   borderBottom: index < order.statusHistory!.length - 1 ? "1px solid #dee2e6" : "none"
@@ -406,13 +420,13 @@ const OrdersList: React.FC = () => {
                                     style={{
                                       width: "10px",
                                       height: "10px",
-                                      backgroundColor: index === order.statusHistory!.length - 1 ? "#cc444b" : "#dee2e6",
+                                      backgroundColor: index === 0 ? "#cc444b" : "#dee2e6",
                                       border: "1px solid #adb5bd"
                                     }}
                                   ></div>
                                 </Col>
                                 <Col xs={7}>
-                                  <span className={`small ${index === order.statusHistory!.length - 1 ? "fw-bold text-dark" : "text-muted"}`}>
+                                  <span className={`small ${index === 0 ? "fw-bold text-dark" : "text-muted"}`}>
                                     {status.statusName || `Estado ${status.deliveryStatusId}`}
                                   </span>
                                 </Col>
