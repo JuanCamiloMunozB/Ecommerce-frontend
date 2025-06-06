@@ -24,6 +24,13 @@ const PromotionsBanner: React.FC<PromotionsBannerProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [currentPage, setCurrentPage] = useState(0);
+
+  const promotionsPerPage = 3;
+  const totalPages = Math.ceil(promotions.length / promotionsPerPage);
+  const startIndex = currentPage * promotionsPerPage;
+  const endIndex = startIndex + promotionsPerPage;
+  const currentPromotions = promotions.slice(startIndex, endIndex);
 
   const fetchPromotions = useCallback(async () => {
     try {
@@ -40,6 +47,7 @@ const PromotionsBanner: React.FC<PromotionsBannerProps> = ({
       }
 
       setPromotions(promotionsData);
+      setCurrentPage(0); // Reset page when promotions change
     } catch (err) {
       console.error('Error fetching promotions:', err);
       setError('No se pudieron cargar las promociones');
@@ -61,11 +69,19 @@ const PromotionsBanner: React.FC<PromotionsBannerProps> = ({
   };
 
   const handlePromotionCreated = () => {
-    fetchPromotions(); // Recargar promociones
-    if (onPromotionCreated) {
-      onPromotionCreated(); // Callback adicional si es necesario
-    }
-  };
+      fetchPromotions(); // Recargar promociones
+      if (onPromotionCreated) {
+        onPromotionCreated(); // Callback adicional si es necesario
+      }
+    };
+
+    const goToPreviousPage = () => {
+      setCurrentPage(prev => Math.max(0, prev - 1));
+    };
+
+    const goToNextPage = () => {
+      setCurrentPage(prev => Math.min(totalPages - 1, prev + 1));
+    };
 
   if (loading) {
     return (
@@ -127,7 +143,7 @@ const PromotionsBanner: React.FC<PromotionsBannerProps> = ({
     return null; // No mostrar nada si hay error o no hay promociones (para no-admin)
   }
 
-  return (
+return (
     <div className="mb-4">
       <Alert 
         variant="light" 
@@ -194,7 +210,7 @@ const PromotionsBanner: React.FC<PromotionsBannerProps> = ({
         <Collapse in={!isCollapsed}>
           <div>
             <div className="row g-3">
-              {promotions.slice(0, 3).map((promotion) => (
+              {currentPromotions.map((promotion) => (
                 <div key={promotion.id} className="col-md-4">
                   <div 
                     className="p-3 rounded border"
@@ -231,12 +247,61 @@ const PromotionsBanner: React.FC<PromotionsBannerProps> = ({
               ))}
             </div>
 
-            {promotions.length > 3 && (
-              <div className="text-center mt-3">
-                <small className="text-muted">
-                  <i className="bi bi-info-circle me-1"></i>
-                  {promotions.length - 3} promociones adicionales disponibles
-                </small>
+            {/* Navegación con flechas cuando hay más de 3 promociones */}
+            {promotions.length > promotionsPerPage && (
+              <div className="d-flex justify-content-between align-items-center mt-3">
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={goToPreviousPage}
+                  disabled={currentPage === 0}
+                  style={{
+                    color: currentPage === 0 ? "#ccc" : "#cc444b",
+                    textDecoration: 'none',
+                    cursor: currentPage === 0 ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  <i className="bi bi-chevron-left me-1"></i>
+                  Anterior
+                </Button>
+
+                <div className="d-flex align-items-center gap-2">
+                  <small className="text-muted">
+                    Página {currentPage + 1} de {totalPages}
+                  </small>
+                  <div className="d-flex gap-1">
+                    {Array.from({ length: totalPages }, (_, index) => (
+                      <button
+                        key={index}
+                        className="btn btn-sm p-0"
+                        style={{
+                          width: '8px',
+                          height: '8px',
+                          borderRadius: '50%',
+                          border: 'none',
+                          backgroundColor: index === currentPage ? '#cc444b' : '#e9ecef',
+                          cursor: 'pointer'
+                        }}
+                        onClick={() => setCurrentPage(index)}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={goToNextPage}
+                  disabled={currentPage === totalPages - 1}
+                  style={{
+                    color: currentPage === totalPages - 1 ? "#ccc" : "#cc444b",
+                    textDecoration: 'none',
+                    cursor: currentPage === totalPages - 1 ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  Siguiente
+                  <i className="bi bi-chevron-right ms-1"></i>
+                </Button>
               </div>
             )}
 
