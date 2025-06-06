@@ -79,6 +79,12 @@ export const orderSlice = createSlice({
         state.createOrderLoading = true;
         state.createOrderError = null;
       })
+      .addCase(createOrder.fulfilled, (state) => {
+        state.createOrderLoading = false;
+        state.createOrderError = null;
+        // Optionally add the new order to the orders array
+        // state.orders.unshift(action.payload);
+      })
       .addCase(createOrder.rejected, (state, action) => {
         state.createOrderLoading = false;
         state.createOrderError = action.payload as string;

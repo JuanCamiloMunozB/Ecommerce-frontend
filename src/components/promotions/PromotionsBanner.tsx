@@ -143,7 +143,7 @@ const PromotionsBanner: React.FC<PromotionsBannerProps> = ({
     return null; // No mostrar nada si hay error o no hay promociones (para no-admin)
   }
 
-return (
+  return (
     <div className="mb-4">
       <Alert 
         variant="light" 

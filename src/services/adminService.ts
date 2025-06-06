@@ -64,7 +64,7 @@ export const updateUserRole = async (userId: number, roleId: number): Promise<Up
 
 export const addOrderStatus = async (orderStatusData: AddOrderStatusRequest): Promise<any> => {
   try {
-    const response = await axiosInstance.post('/api/orders-status', orderStatusData);
+    const response = await axiosInstance.put('/api/orders-status', orderStatusData);
     return response.data;
   } catch (error) {
     console.error('Error adding order status:', error);

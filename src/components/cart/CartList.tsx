@@ -40,6 +40,11 @@ const CartList: React.FC<CartListProps> = ({ refreshCart }) => {
   const handleCheckoutSuccess = async () => {
     setCheckoutStatus({ success: true, message: 'Compra realizada con éxito. Gracias por tu pedido.' });
     
+    // Cerrar el modal después de un delay más largo para permitir que Redux se actualice
+    setTimeout(() => {
+      setShowCheckoutForm(false);
+    }, 500);
+    
     // Limpiar carrito después de checkout exitoso
     try {
       await clearCartApi();
@@ -48,6 +53,11 @@ const CartList: React.FC<CartListProps> = ({ refreshCart }) => {
     } catch (err) {
       console.error('Error clearing cart after checkout:', err);
     }
+  };
+
+  const handleCheckoutClose = () => {
+    // Forzar limpieza del estado al cerrar manualmente
+    setShowCheckoutForm(false);
   };
 
   if (loading) {
@@ -148,7 +158,7 @@ const CartList: React.FC<CartListProps> = ({ refreshCart }) => {
 
       <CheckoutForm 
         show={showCheckoutForm}
-        onHide={() => setShowCheckoutForm(false)}
+        onHide={handleCheckoutClose}
         totalAmount={totalAmount}
         onCheckoutSuccess={handleCheckoutSuccess}
       />

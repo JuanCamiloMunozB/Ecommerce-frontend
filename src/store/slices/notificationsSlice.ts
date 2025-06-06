@@ -25,14 +25,12 @@ const notificationsSlice = createSlice({
   reducers: {
     // WebSocket connection state
     setWebSocketConnecting: (state) => {
-      console.log('🔄 Redux: Setting WebSocket state to connecting');
       state.webSocket.connecting = true;
       state.webSocket.connected = false;
       state.webSocket.error = null;
     },
     
     setWebSocketConnected: (state, action: PayloadAction<{ activeConnections: number }>) => {
-      console.log('🟢 Redux: Setting WebSocket state to connected with activeConnections:', action.payload.activeConnections);
       state.webSocket.connected = true;
       state.webSocket.connecting = false;
       state.webSocket.error = null;
@@ -40,7 +38,6 @@ const notificationsSlice = createSlice({
     },
     
     setWebSocketDisconnected: (state, action: PayloadAction<{ reason: string }>) => {
-      console.log('🔴 Redux: Setting WebSocket state to disconnected with reason:', action.payload.reason);
       state.webSocket.connected = false;
       state.webSocket.connecting = false;
       state.webSocket.error = action.payload.reason;
@@ -48,81 +45,139 @@ const notificationsSlice = createSlice({
     },
     
     setWebSocketError: (state, action: PayloadAction<{ error: string }>) => {
-      console.log('🔴 Redux: Setting WebSocket error:', action.payload.error);
       state.webSocket.connected = false;
       state.webSocket.connecting = false;
       state.webSocket.error = action.payload.error;
-      state.webSocket.activeConnections = 0;
     },
-
-    // Notifications management
+    
     addNotification: (state, action: PayloadAction<NotificationItem>) => {
-      // Add notification to the beginning of the array
-      state.notifications.unshift(action.payload);
-      
-      // Keep only the last 50 notifications
-      if (state.notifications.length > 50) {
-        state.notifications = state.notifications.slice(0, 50);
+      const notification = action.payload;
+      state.notifications.unshift(notification);
+      if (!notification.read) {
+        state.unreadCount++;
       }
       
-      // Update unread count
-      if (!action.payload.read) {
-        state.unreadCount += 1;
+      // Limit notifications to 50
+      if (state.notifications.length > 50) {
+        const removed = state.notifications.splice(50);
+        removed.forEach(removedNotification => {
+          if (!removedNotification.read) {
+            state.unreadCount = Math.max(0, state.unreadCount - 1);
+          }
+        });
       }
     },
 
     addPromotionNotification: (state, action: PayloadAction<PromotionNotificationMessage>) => {
+      const message = action.payload;
       const notification: NotificationItem = {
-        id: `promotion-${action.payload.data.id}-${action.payload.timestamp}`,
+        id: `promotion-${message.data.id}-${Date.now()}`,
         type: 'promotion',
-        title: '🎉 Nueva Promoción Disponible',
-        message: `${action.payload.data.name} - ${action.payload.data.discountPercentage}% de descuento en ${action.payload.data.categoryName}`,
-        timestamp: action.payload.timestamp,
+        title: `🎉 ${message.data.name}`,
+        message: `${message.data.discount} de descuento en ${message.data.categoryName}. ${message.data.endDate ? `Válido hasta ${new Date(message.data.endDate).toLocaleDateString()}` : ''}`,
+        timestamp: message.timestamp,
         read: false,
-        data: action.payload.data,
+        data: {
+          ...message.data
+        }
       };
       
-      // Add notification
       state.notifications.unshift(notification);
+      state.unreadCount++;
       
-      // Keep only the last 50 notifications
+      // Limit notifications
       if (state.notifications.length > 50) {
-        state.notifications = state.notifications.slice(0, 50);
+        const removed = state.notifications.splice(50);
+        removed.forEach(removedNotification => {
+          if (!removedNotification.read) {
+            state.unreadCount = Math.max(0, state.unreadCount - 1);
+          }
+        });
       }
-      
-      state.unreadCount += 1;
     },
 
     addPersonalPromotionNotification: (state, action: PayloadAction<PersonalPromotionMessage>) => {
-      const newNotification: NotificationItem = {
-        id: `personal-${action.payload.data.id}-${action.payload.timestamp}`,
+      const message = action.payload;
+      const promotion = message.promotion;
+      
+      // Validate that promotion data exists and has required fields
+      if (!promotion || !promotion.discount) {
+        console.error('🔴 Invalid personal promotion data:', message);
+        return;
+      }
+      
+      // Extract numeric discount from string format like "23,00%"
+      const discountText = promotion.discount.replace('%', '').replace(',', '.');
+      const discountNumber = parseFloat(discountText);
+      
+      const notification: NotificationItem = {
+        id: `personal-promotion-${promotion.id}-${Date.now()}`,
         type: 'personal_promotion',
-        title: 'Promoción Personal',
-        message: `${action.payload.data.name} - ${action.payload.data.discountPercentage}% en ${action.payload.data.categoryName}`,
-        timestamp: action.payload.timestamp,
+        title: `🎁 ${promotion.name || 'Promoción Especial'}`,
+        message: `${promotion.discount} de descuento especial para ti en ${promotion.category}.`,
+        timestamp: message.timestamp,
         read: false,
-        data: action.payload.data,
+        data: {
+          ...promotion,
+          categoryName: promotion.category, // Map category to categoryName for consistency
+          discountNumber // Store the numeric value for calculations if needed
+        }
       };
-      state.notifications.unshift(newNotification);
-      state.unreadCount += 1;
+      
+      state.notifications.unshift(notification);
+      state.unreadCount++;
+      
+      // Limit notifications
+      if (state.notifications.length > 50) {
+        const removed = state.notifications.splice(50);
+        removed.forEach(removedNotification => {
+          if (!removedNotification.read) {
+            state.unreadCount = Math.max(0, state.unreadCount - 1);
+          }
+        });
+      }
     },
 
     addOrderStatusNotification: (state, action: PayloadAction<OrderStatusNotificationMessage>) => {
-      const newNotification: NotificationItem = {
-        id: `order-${action.payload.data.orderId}-${action.payload.timestamp}`,
+      const message = action.payload;
+      const orderData = message.data;
+      
+      // Extract status name from the message text
+      // Example: "Your order #4 has been updated to: Entregado"
+      const statusMatch = orderData.message.match(/updated to: (.+)$/);
+      const statusName = statusMatch ? statusMatch[1] : 'Estado actualizado';
+      
+      const notification: NotificationItem = {
+        id: `order-${orderData.orderId}-${Date.now()}`,
         type: 'order',
-        title: 'Estado de Orden Actualizado',
-        message: `Tu orden #${action.payload.data.orderId} ha cambiado a: ${action.payload.data.newStatus}`,
-        timestamp: action.payload.timestamp,
+        title: `📦 Actualización de Orden #${orderData.orderId}`,
+        message: `Tu orden ha cambiado al estado: ${statusName}`,
+        timestamp: message.timestamp,
         read: false,
-        data: action.payload.data,
+        data: {
+          orderId: orderData.orderId,
+          statusName: statusName,
+          userId: orderData.userId,
+          originalMessage: orderData.message
+        }
       };
-      state.notifications.unshift(newNotification);
-      state.unreadCount += 1;
+      
+      state.notifications.unshift(notification);
+      state.unreadCount++;
+      
+      // Limit notifications
+      if (state.notifications.length > 50) {
+        const removed = state.notifications.splice(50);
+        removed.forEach(removedNotification => {
+          if (!removedNotification.read) {
+            state.unreadCount = Math.max(0, state.unreadCount - 1);
+          }
+        });
+      }
     },
 
-    markNotificationAsRead: (state, action: PayloadAction<string>) => {
-      const notification = state.notifications.find((n: NotificationItem) => n.id === action.payload);
+markNotificationAsRead: (state, action: PayloadAction<string>) => {
+      const notification = state.notifications.find(n => n.id === action.payload);
       if (notification && !notification.read) {
         notification.read = true;
         state.unreadCount = Math.max(0, state.unreadCount - 1);
@@ -130,13 +185,14 @@ const notificationsSlice = createSlice({
     },
 
     markAllNotificationsAsRead: (state) => {
-      state.notifications.forEach((notification: NotificationItem) => {
+      state.notifications.forEach(notification => {
         notification.read = true;
       });
       state.unreadCount = 0;
     },
+
     removeNotification: (state, action: PayloadAction<string>) => {
-      const index = state.notifications.findIndex((n: NotificationItem) => n.id === action.payload);
+      const index = state.notifications.findIndex(n => n.id === action.payload);
       if (index !== -1) {
         const notification = state.notifications[index];
         if (!notification.read) {
@@ -154,11 +210,11 @@ const notificationsSlice = createSlice({
     // Bulk operations
     clearOldNotifications: (state, action: PayloadAction<number>) => {
       const cutoffTime = action.payload;
-      const oldNotifications = state.notifications.filter((n: NotificationItem) => n.timestamp < cutoffTime);
-      const unreadOldNotifications = oldNotifications.filter((n: NotificationItem) => !n.read).length;
+      const oldNotifications = state.notifications.filter(n => n.timestamp < cutoffTime);
+      const unreadOldCount = oldNotifications.filter(n => !n.read).length;
       
-      state.notifications = state.notifications.filter((n: NotificationItem) => n.timestamp >= cutoffTime);
-      state.unreadCount = Math.max(0, state.unreadCount - unreadOldNotifications);
+      state.notifications = state.notifications.filter(n => n.timestamp >= cutoffTime);
+      state.unreadCount = Math.max(0, state.unreadCount - unreadOldCount);
     },
   },
 });

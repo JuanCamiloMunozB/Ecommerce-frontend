@@ -79,7 +79,6 @@ const DashboardPage = () => {
     );
   }
 
-  console.log('products', products);
   return (
     <>
       <Header />

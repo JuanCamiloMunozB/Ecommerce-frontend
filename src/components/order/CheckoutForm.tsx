@@ -25,10 +25,11 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
   const [orderSummary, setOrderSummary] = useState<OrderSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false); // Nuevo estado local para controlar el botón
   
   const { profile } = useAppSelector(state => state.user); 
   const { items } = useAppSelector(state => state.cart);
-  const { createOrderLoading, createOrderError } = useAppSelector(state => state.orders);
+  const { createOrderError } = useAppSelector(state => state.orders);
   
   const [formData, setFormData] = useState({
     paymentMethodId: '',
@@ -75,6 +76,16 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
     if (show) {
       fetchData();
       dispatch(clearCreateOrderError());
+      // Reset form data when modal opens
+      setFormData({
+        paymentMethodId: '',
+        shippingOptionId: '',
+        notes: ''
+      });
+      setSelectedShippingPrice(0);
+      setOrderSummary(null);
+      setError(null);
+      setIsSubmitting(false); // Resetear el estado local
     }
   }, [show, dispatch, fetchData]);
 
@@ -115,7 +126,46 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
       return;
     }
 
+    // Validate that the IDs can be parsed to numbers
+    const paymentMethodId = parseInt(formData.paymentMethodId);
+    const shippingOptionId = parseInt(formData.shippingOptionId);
+    
+    if (isNaN(paymentMethodId) || paymentMethodId <= 0) {
+      setError('Método de pago inválido. Por favor, selecciona un método válido.');
+      return;
+    }
+    
+    if (isNaN(shippingOptionId) || shippingOptionId <= 0) {
+      setError('Opción de envío inválida. Por favor, selecciona una opción válida.');
+      return;
+    }
+
+    // Validate cart items - check for productId in the actual structure
+    const invalidItems = items.filter(item => {
+      // Check if item has productId (actual structure)
+      if (item.productId && item.productId > 0) {
+        return false; // Valid item
+      }
+      // Check if item has product.id (nested structure)
+      if (item.product?.id && item.product.id > 0) {
+        return false; // Valid item
+      }
+      // Check if item has direct id (flat structure)
+      if (item.id && item.id > 0) {
+        return false; // Valid item
+      }
+      // If none of the structures are valid, it's an invalid item
+      return true;
+    });
+
+    if (invalidItems.length > 0) {
+      console.error('Invalid cart items:', invalidItems);
+      setError('Algunos productos en el carrito no son válidos. Por favor, actualiza el carrito.');
+      return;
+    }
+
     setError(null);
+    setIsSubmitting(true);
     dispatch(clearCreateOrderError());
 
     const finalTotal = orderSummary ? orderSummary.finalTotal : (totalAmount + selectedShippingPrice);
@@ -123,31 +173,86 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
     const orderData: CreateOrderRequest = {
       totalPrice: finalTotal,
       userId: profile.id, 
-      paymentMethodId: parseInt(formData.paymentMethodId),
-      shippingOptionId: parseInt(formData.shippingOptionId),
+      paymentMethodId: paymentMethodId,
+      shippingOptionId: shippingOptionId,
       orderDate: new Date().toISOString(),
-      products: items.map(item => ({
-        id: item.productId,
-        quantity: item.quantity
-      }))
+      products: items
+        .map(item => {
+          // Extract the product ID with fallback logic
+          const productId = item.productId || item.product?.id || item.id;
+          return {
+            id: productId,
+            quantity: item.quantity
+          };
+        })
+        .filter(product => product.id !== undefined && product.id > 0)
+        .map(product => ({
+          id: product.id!,  // Use non-null assertion since we filtered out undefined values
+          quantity: product.quantity
+        }))
     };
 
     try {
       await dispatch(createOrder(orderData)).unwrap();
+      
       dispatch(fetchUserOrders(profile.id));
+      
+      // Limpiar estados antes de cerrar el modal
+      dispatch(clearCreateOrderError());
+      setError(null);
+      setFormData({
+        paymentMethodId: '',
+        shippingOptionId: '',
+        notes: ''
+      });
+      setSelectedShippingPrice(0);
+      setOrderSummary(null);
+      setIsSubmitting(false);
+      
       onCheckoutSuccess();
       onHide();
     } catch (err: unknown) {
-      setError('Error al procesar el pago. Por favor, intenta nuevamente.');
       console.error('Payment error:', err);
+      setIsSubmitting(false);
+      
+      // Extract more specific error message if available
+      let errorMessage = 'Error al procesar el pago. Por favor, intenta nuevamente.';
+      
+      if (err && typeof err === 'object') {
+        if ('message' in err && typeof err.message === 'string') {
+          errorMessage = err.message;
+        } else if ('response' in err && err.response && typeof err.response === 'object' && 
+                   'data' in err.response && err.response.data && typeof err.response.data === 'object' &&
+                   'message' in err.response.data && typeof err.response.data.message === 'string') {
+          errorMessage = err.response.data.message;
+        }
+      }
+      
+      setError(errorMessage);
     }
   };
 
   const displayError = error || createOrderError;
-  const isProcessing = createOrderLoading;
+  const isProcessing = isSubmitting; // Usar estado local
+
+  const handleClose = () => {
+    // Clear all states when closing modal
+    dispatch(clearCreateOrderError());
+    setError(null);
+    setFormData({
+      paymentMethodId: '',
+      shippingOptionId: '',
+      notes: ''
+    });
+    setSelectedShippingPrice(0);
+    setOrderSummary(null);
+    setIsSubmitting(false); // Resetear estado local
+    
+    onHide();
+  };
 
   return (
-    <Modal show={show} onHide={onHide} size="lg" centered>
+    <Modal show={show} onHide={handleClose} size="lg" centered>
       <Modal.Header closeButton>
         <Modal.Title>
           <i className="bi bi-credit-card me-2"></i>
@@ -330,7 +435,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
       </Modal.Body>
       
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide} disabled={isProcessing}>
+        <Button variant="secondary" onClick={handleClose} disabled={isProcessing}>
           Cancelar
         </Button>
         <Button 

@@ -84,11 +84,29 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
             })
           );
 
-          // Obtener información de pago y envío
-          const [paymentMethod, shippingOption] = await Promise.all([
+          // Obtener historial de estados y estado actual
+          const [statusHistory, paymentMethod, shippingOption] = await Promise.all([
+            getOrderStatusHistory(order.id).catch(() => []),
             getPaymentMethodById(order.paymentMethodId).catch(() => ({ id: order.paymentMethodId, name: 'Método desconocido' })),
             getShippingOptionById(order.shippingOptionId).catch(() => ({ id: order.shippingOptionId, name: 'Envío desconocido', price: 0 }))
           ]);
+
+          // Obtener el estado actual (el más reciente del historial)
+          let currentStatus: DeliveryStatus | undefined;
+          if (statusHistory.length > 0) {
+            // Ordenar por fecha descendente y tomar el más reciente
+            const sortedHistory = statusHistory.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            const latestStatus = sortedHistory[0];
+            
+            try {
+              currentStatus = await getDeliveryStatus(latestStatus.deliveryStatusId);
+            } catch {
+              currentStatus = {
+                id: latestStatus.deliveryStatusId,
+                name: latestStatus.statusName || 'Estado desconocido'
+              };
+            }
+          }
 
           // Calcular subtotal si es necesario
           const calculatedSubtotal = order.totalPrice - (shippingOption?.price || 0);
@@ -96,6 +114,8 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
           return {
             ...order,
             products: productsWithDetails,
+            currentStatus,
+            statusHistory,
             paymentMethod,
             shippingOption,
             subtotal: calculatedSubtotal

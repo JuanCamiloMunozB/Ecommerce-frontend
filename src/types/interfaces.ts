@@ -25,6 +25,7 @@ export interface AddToCartButtonProps {
 export interface Category {
   id: number;
   name: string;
+  description?: string;
 }
 
 export interface Availability {
@@ -39,10 +40,21 @@ export interface CartItem {
   totalPrice: number;
 }
 
-export interface CartItemWithProductDetails extends CartItem {
-  productName: string;
-  imageUrl: string;
+export interface CartItemWithProductDetails {
+  id?: number;
+  productName?: string;
+  productId: number;
+  quantity: number;
+  totalPrice: number;
+  product?: {
+    id: number;
+    name: string;
+    price: number;
+    imageUrl: string;
+  };
+  name?: string;
   price: number;
+  imageUrl?: string;
 }
 
 export interface ProductFilters {
@@ -182,11 +194,15 @@ export interface TimePeriodSalesDTO {
 export interface CategoryTrendDTO {
   categoryId: number;
   categoryName: string;
+  totalSales: number;
+  totalQuantity: number;
+  averagePrice: number;
+  trendPercentage: number;
   totalRevenue: number;
   totalOrders: number;
   averageOrderValue: number;
-  growthRate: number;
-  marketShare: number;
+  growthRate?: number;
+  marketShare?: number;
 }
 
 export interface DateRangeFilter {
@@ -257,6 +273,7 @@ export interface CartState {
 // Order and Status interfaces
 export interface OrderProduct {
   id: number;
+  productId: number;
   quantity: number;
   name?: string;
   price?: number;
@@ -264,11 +281,11 @@ export interface OrderProduct {
 }
 
 export interface OrderStatus {
-  id: number;
+  id?: number;
   orderId: number;
   deliveryStatusId: number;
-  date: string;
   statusName?: string;
+  date: string;
 }
 
 export interface DeliveryStatus {
@@ -420,37 +437,31 @@ export interface PromotionNotificationMessage extends WebSocketIncomingMessage {
   data: {
     id: number;
     name: string;
-    discountPercentage: number;
+    discount: string; // Changed to string to handle "23,00%" format
     categoryName: string;
-    isActive: boolean;
+    startDate: string;
+    endDate: string;
   };
 }
 
 export interface PersonalPromotionMessage extends WebSocketIncomingMessage {
   type: 'personal_promotion';
-  data: {
+  userId: number;
+  promotion: {
     id: number;
     name: string;
-    discountPercentage: number;
-    categoryName: string;
-    isActive: boolean;
-    userId: number;
-  };
-}
-
-export interface PersonalizedPromotionsRequestedMessage extends WebSocketIncomingMessage {
-  type: 'personalized_promotions_requested';
-  data: {
-    userId: number;
-    promotions: Promotion[];
+    discount: string; // Changed to string to handle "23,00%" format
+    category: string; // Backend sends "category" not "categoryName"
   };
 }
 
 export interface OrderStatusNotificationMessage extends WebSocketIncomingMessage {
   type: 'order_status_notification';
   data: {
-    orderId: number;
-    newStatus: string;
+    notificationType: string;
+    title: string;
     userId: number;
+    message: string;
+    orderId: number;
   };
 }

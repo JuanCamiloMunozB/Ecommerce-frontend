@@ -114,13 +114,31 @@ class WebSocketService {
       
       case 'promotion_notification': {
         console.log('🎉 Promotion notification received:', message);
-        store.dispatch(addPromotionNotification(message as PromotionNotificationMessage));
+        const promotionMsg = message as PromotionNotificationMessage;
+        // Validate promotion data structure
+        if (promotionMsg.data && promotionMsg.data.discount && promotionMsg.data.name) {
+          store.dispatch(addPromotionNotification(promotionMsg));
+        } else {
+          console.error('🔴 Invalid promotion notification structure:', message);
+        }
         break;
       }
       
       case 'personal_promotion': {
         console.log('🎁 Personal promotion received:', message);
-        store.dispatch(addPersonalPromotionNotification(message as PersonalPromotionMessage));
+        // Validate message structure before dispatching
+        const personalPromotionMsg = message as PersonalPromotionMessage;
+        if (personalPromotionMsg.promotion && 
+            personalPromotionMsg.promotion.id && 
+            personalPromotionMsg.promotion.discount &&
+            personalPromotionMsg.promotion.name &&
+            personalPromotionMsg.promotion.category) {
+          store.dispatch(addPersonalPromotionNotification(personalPromotionMsg));
+        } else {
+          console.error('🔴 Invalid personal promotion message structure:', message);
+          console.error('Expected: { promotion: { id, name, discount, category } }');
+          console.error('Received:', personalPromotionMsg);
+        }
         break;
       }
 
@@ -131,7 +149,13 @@ class WebSocketService {
       
       case 'order_status_notification': {
         console.log('📦 Order status notification received:', message);
-        store.dispatch(addOrderStatusNotification(message as OrderStatusNotificationMessage));
+        const orderMsg = message as OrderStatusNotificationMessage;
+        // Validate order notification structure
+        if (orderMsg.data && orderMsg.data.orderId && orderMsg.data.message) {
+          store.dispatch(addOrderStatusNotification(orderMsg));
+        } else {
+          console.error('🔴 Invalid order status notification structure:', message);
+        }
         break;
       }
       

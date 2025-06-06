@@ -48,18 +48,12 @@ const ReportsDashboard: React.FC = () => {
     setDateRange(getDateRange(days[range]));
   };
 
-  // Add detailed debug logging first
-  console.log('Sales Report Data:', salesReport);
-  console.log('Sales Report Length:', salesReport?.length);
-  console.log('First Sale Item:', salesReport?.[0]);
-
   // Add null checks and fallback values with inline calculations
   const totalRevenue = salesReport && salesReport.length > 0 
     ? calculateTotalRevenue(salesReport) || 
       // Fallback inline calculation
       salesReport.reduce((sum, sale) => {
         const amount = sale.totalAmount || sale.total || sale.revenue || 0;
-        console.log('Sale amount:', amount, 'from sale:', sale);
         return sum + amount;
       }, 0)
     : 0;
@@ -77,14 +71,6 @@ const ReportsDashboard: React.FC = () => {
         (prev?.totalRevenue || 0) > (current?.totalRevenue || 0) ? prev : current
       )?.categoryName || 'N/A'
     : 'N/A';
-
-  // Enhanced debug logging
-  console.log('Calculated Total Revenue:', totalRevenue);
-  console.log('Calculated Average Order Value:', averageOrderValue);
-  console.log('Service function results:', {
-    serviceRevenue: salesReport?.length > 0 ? calculateTotalRevenue(salesReport) : null,
-    serviceAverage: salesReport?.length > 0 ? calculateAverageOrderValue(salesReport) : null
-  });
 
   if (loading && (!salesReport || salesReport.length === 0)) {
     return (
