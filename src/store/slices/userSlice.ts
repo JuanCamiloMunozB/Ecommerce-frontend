@@ -1,6 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { UserState, UserProfile } from '../../types/interfaces';
+
 interface Authority {
   authority: string;
 }
@@ -9,69 +10,66 @@ function decodeTokenRoles(token: string | null): string[] {
   if (!token) return [];
   try {
     const payload = JSON.parse(atob(token.split('.')[1]));
-    return (payload?.authorities || []).map((r: Authority) => {
+    console.log('JWT Payload:', payload);
+    console.log('Authorities from token:', payload?.authorities);
+    
+    const roles = (payload?.authorities || []).map((r: Authority) => {
+      console.log('Processing authority:', r);
       if (r.authority === 'ROLE_ADMIN') return 'admin';
       if (r.authority === 'ROLE_CLIENT') return 'client';
-      return r.authority;
+      return r.authority.replace('ROLE_', '').toLowerCase();
     });
-  } catch {
-    console.error('Token inválido al decodificar');
+    
+    console.log('Decoded roles:', roles);
+    return roles;
+  } catch (error) {
+    console.error('Token inválido al decodificar:', error);
     return [];
   }
 }
 
 const initialState: UserState = {
+  token: localStorage.getItem('token'),
+  isAuthenticated: !!localStorage.getItem('token'),
   profile: null,
   roles: [],
-  isAuthenticated: false,
-  loading: false,
-  error: null,
-  token: null,
 };
 
-export const userSlice = createSlice({
+// Initialize roles from token if it exists
+if (initialState.token) {
+  initialState.roles = decodeTokenRoles(initialState.token);
+}
+
+const userSlice = createSlice({
   name: 'user',
   initialState,
   reducers: {
     setToken: (state, action: PayloadAction<string>) => {
       state.token = action.payload;
-    },
-    clearToken: (state) => {
-      state.token = null;
+      state.isAuthenticated = true;
+      state.roles = decodeTokenRoles(action.payload);
+      console.log('Setting roles in state:', state.roles);
+      localStorage.setItem('token', action.payload);
     },
     setUserProfile: (state, action: PayloadAction<UserProfile>) => {
       state.profile = action.payload;
+      console.log('Setting user profile:', action.payload);
+      console.log('Current roles in state:', state.roles);
     },
-    clearUserProfile: (state) => {
+    clearToken: (state) => {
+      state.token = null;
+      state.isAuthenticated = false;
       state.profile = null;
+      state.roles = [];
+      localStorage.removeItem('token');
     },
-    rehydrateUser: (state) => {
-      if (state.token) {
-        state.isAuthenticated = true;
-        state.roles = decodeTokenRoles(state.token);
-      }
-    },
-    setUserLoading: (state, action) => {
-      state.loading = action.payload;
-    },
-    setUserError: (state, action) => {
-      state.error = action.payload;
-      state.loading = false;
-    },
-    checkAuthStatus: (state) => {
-      if (state.token) {
-        try {
-          state.roles = decodeTokenRoles(state.token);
-          state.isAuthenticated = true;
-        } catch (error) {
-          state.token = null;
-          state.isAuthenticated = false;
-          state.roles = [];
-        }
+    updateProfile: (state, action: PayloadAction<Partial<UserProfile>>) => {
+      if (state.profile) {
+        state.profile = { ...state.profile, ...action.payload };
       }
     },
   },
 });
 
-export const { setToken, clearToken, setUserProfile, clearUserProfile, rehydrateUser, setUserLoading, setUserError, checkAuthStatus } = userSlice.actions;
+export const { setToken, setUserProfile, clearToken, updateProfile } = userSlice.actions;
 export default userSlice.reducer;

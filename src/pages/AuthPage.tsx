@@ -41,18 +41,25 @@ const AuthPage = () => {
         setTimeout(handleSwitch, 1500);
       } else {
         const resp = await loginUser(loginData);
+        
+        console.log('Login response:', resp);
+        
+        // First set the token to decode roles properly
         dispatch(setToken(resp.jwt));
         addTokenInterceptor(axiosInstance);
-        dispatch(setUserProfile({
-                    id: resp.id,
-                    username: resp.username,
-                    email: resp.email,
-                    address: resp.address,
-                    shoppingCartId: resp.shoppingCartId,
-                    ordersIds: resp.ordersIds,
-                    rolesIds: resp.rolesIds
-                  }));
         
+        // Then set the user profile
+        dispatch(setUserProfile({
+          id: resp.id,
+          username: resp.username,
+          email: resp.email,
+          address: resp.address,
+          shoppingCartId: resp.shoppingCartId,
+          ordersIds: resp.ordersIds,
+          rolesIds: resp.rolesIds
+        }));
+        
+        console.log('About to navigate to dashboard');
         navigate('/dashboard');
       }
     } catch (err: any) {
@@ -62,7 +69,6 @@ const AuthPage = () => {
     }
   };
 
-  // ...resto del componente igual
   return (
     <div className={`auth-container ${isRegister ? 'register-active' : ''}`}>
       {/* Panel de mensaje */}

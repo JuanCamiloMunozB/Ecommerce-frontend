@@ -73,12 +73,13 @@
   padding: 0.75rem 1rem;
   border: 1px solid #ddd;
   border-radius: 0.5rem;
-  transition: border-color 0.3s;
+  font-size: 1rem;
+  transition: border-color 0.3s ease;
 }
 .panel .form-group input:focus {
-  border-color: #cc444b;
   outline: none;
-  box-shadow: 0 0 0 3px rgba(204, 68, 75, 0.25);
+  border-color: #cc444b;
+  box-shadow: 0 0 0 0.2rem rgba(204, 68, 75, 0.15);
 }
 
 /* Botones */
@@ -113,9 +114,31 @@
 
 .btn-submit {
   background: #cc444b;
+  border: none;
   color: #fff;
-  width: 100%;
+  padding: 0.75rem 2rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  margin-top: 1rem;
 }
-.btn-submit:hover {
+.btn-submit:hover:not(:disabled) {
   background: #a9383e;
+}
+.btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.text-accent {
+  color: #cc444b;
+}
+
+.mt-3 {
+  margin-top: 1rem;
+}
+
+.text-center {
+  text-align: center;
 }
