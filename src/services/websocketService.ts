@@ -3,7 +3,8 @@ import type {
   WebSocketIncomingMessage,
   WelcomeMessage,
   PromotionNotificationMessage,
-  PersonalPromotionMessage 
+  PersonalPromotionMessage,
+  OrderStatusNotificationMessage
 } from '../types/interfaces';
 
 // Import Redux store directly
@@ -15,6 +16,7 @@ import {
   setWebSocketError,
   addPromotionNotification,
   addPersonalPromotionNotification,
+  addOrderStatusNotification,
 } from '../store/slices/notificationsSlice';
 
 class WebSocketService {
@@ -124,6 +126,12 @@ class WebSocketService {
 
       case 'personalized_promotions_requested': {
         console.log('📢 Personalized promotions requested');
+        break;
+      }
+      
+      case 'order_status_notification': {
+        console.log('📦 Order status notification received:', message);
+        store.dispatch(addOrderStatusNotification(message as OrderStatusNotificationMessage));
         break;
       }
       

@@ -1,6 +1,5 @@
 import { Card, Badge, Row, Col } from 'react-bootstrap';
 import { useNotifications } from '../../hooks/useNotifications';
-import ConnectionStatus from '../notifications/ConnectionStatus';
 
 const PromotionsTab: React.FC = () => {
 
@@ -29,12 +28,11 @@ const PromotionsTab: React.FC = () => {
         <h4 style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins" }}>
           🎁 Centro de Promociones
         </h4>
-        <ConnectionStatus/>
       </div>
 
       <Row>
         {/* Personal Promotions */}
-        <Col lg={6}>
+        <Col lg={4}>
           <Card className="h-100">
             <Card.Header className="bg-info text-white">
               <h6 className="mb-0">
@@ -91,7 +89,7 @@ const PromotionsTab: React.FC = () => {
         </Col>
 
         {/* General Promotions */}
-        <Col lg={6}>
+        <Col lg={4}>
           <Card className="h-100">
             <Card.Header className="bg-success text-white">
               <h6 className="mb-0">

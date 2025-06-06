@@ -40,6 +40,9 @@ const NotificationToast: React.FC<NotificationToastProps> = ({
       if (notification.type === 'promotion' || notification.type === 'personal_promotion') {
         // Navigate to promotions page or show promotion details
         console.log('Navigate to promotion:', notification.data);
+      } else if (notification.type === 'order') {
+        // Navigate to orders page or show order details
+        console.log('Navigate to order:', notification.data);
       }
     }
     handleClose();
@@ -55,6 +58,8 @@ const NotificationToast: React.FC<NotificationToastProps> = ({
         return 'info';
       case 'system':
         return 'warning';
+      case 'order':
+        return 'primary';
       default:
         return 'primary';
     }
@@ -68,6 +73,8 @@ const NotificationToast: React.FC<NotificationToastProps> = ({
         return '🎁';
       case 'system':
         return '📢';
+      case 'order':
+        return '📦';
       default:
         return '📩';
     }
@@ -102,7 +109,7 @@ const NotificationToast: React.FC<NotificationToastProps> = ({
           <div>
             {notification.message}
           </div>
-          {(notification.type === 'promotion' || notification.type === 'personal_promotion') && (
+          {(notification.type === 'promotion' || notification.type === 'personal_promotion' || notification.type === 'order') && (
             <small className="text-light opacity-75">
               Clic para ver detalles
             </small>

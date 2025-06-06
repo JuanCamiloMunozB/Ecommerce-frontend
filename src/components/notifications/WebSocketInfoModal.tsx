@@ -36,6 +36,7 @@ const WebSocketInfoModal: React.FC<WebSocketInfoModalProps> = ({ show, onHide })
     unread: unreadCount,
     promotions: notifications.filter(n => n.type === 'promotion').length,
     personalPromotions: notifications.filter(n => n.type === 'personal_promotion').length,
+    orders: notifications.filter(n => n.type === 'order').length,
     system: notifications.filter(n => n.type === 'system').length,
   };
 
@@ -103,6 +104,10 @@ const WebSocketInfoModal: React.FC<WebSocketInfoModalProps> = ({ show, onHide })
               <ListGroup.Item className="d-flex justify-content-between align-items-center">
                 Promociones Personalizadas
                 <Badge bg="info">{stats.personalPromotions}</Badge>
+              </ListGroup.Item>
+              <ListGroup.Item className="d-flex justify-content-between align-items-center">
+                Actualizaciones de Pedidos
+                <Badge bg="primary">{stats.orders}</Badge>
               </ListGroup.Item>
               <ListGroup.Item className="d-flex justify-content-between align-items-center">
                 Notificaciones del Sistema

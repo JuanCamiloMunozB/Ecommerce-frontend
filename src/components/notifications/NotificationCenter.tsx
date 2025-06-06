@@ -38,6 +38,8 @@ const NotificationCenter: React.FC = () => {
         return '🎁';
       case 'system':
         return '📢';
+      case 'order':
+        return '📦';
       default:
         return '📩';
     }
@@ -51,6 +53,9 @@ const NotificationCenter: React.FC = () => {
     // Handle navigation based on notification type
     if (notification.type === 'promotion' || notification.type === 'personal_promotion') {
       console.log('Navigate to promotion:', notification.data);
+      // Add navigation logic here
+    } else if (notification.type === 'order') {
+      console.log('Navigate to order:', notification.data);
       // Add navigation logic here
     }
   };

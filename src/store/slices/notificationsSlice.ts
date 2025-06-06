@@ -4,7 +4,8 @@ import type {
   NotificationsState, 
   NotificationItem,
   PromotionNotificationMessage,
-  PersonalPromotionMessage 
+  PersonalPromotionMessage,
+  OrderStatusNotificationMessage
 } from '../../types/interfaces';
 
 const initialState: NotificationsState = {
@@ -114,6 +115,28 @@ const notificationsSlice = createSlice({
       state.unreadCount += 1;
     },
 
+    addOrderStatusNotification: (state, action: PayloadAction<OrderStatusNotificationMessage>) => {
+      const notification: NotificationItem = {
+        id: `order-${action.payload.data.orderId}-${action.payload.timestamp}`,
+        type: 'order',
+        title: '📦 Actualización de Pedido',
+        message: action.payload.data.message,
+        timestamp: action.payload.timestamp,
+        read: false,
+        data: action.payload.data,
+      };
+      
+      // Add notification
+      state.notifications.unshift(notification);
+      
+      // Keep only the last 50 notifications
+      if (state.notifications.length > 50) {
+        state.notifications = state.notifications.slice(0, 50);
+      }
+      
+      state.unreadCount += 1;
+    },
+
     markNotificationAsRead: (state, action: PayloadAction<string>) => {
       const notification = state.notifications.find(n => n.id === action.payload);
       if (notification && !notification.read) {
@@ -165,6 +188,7 @@ export const {
   addNotification,
   addPromotionNotification,
   addPersonalPromotionNotification,
+  addOrderStatusNotification,
   markNotificationAsRead,
   markAllNotificationsAsRead,
   removeNotification,

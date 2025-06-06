@@ -211,7 +211,7 @@ export interface WebSocketOutgoingMessage extends WebSocketMessage {
 }
 
 export interface WebSocketIncomingMessage extends WebSocketMessage {
-  type: 'welcome' | 'promotion_notification' | 'personal_promotion' | 'personalized_promotions_requested';
+  type: 'welcome' | 'promotion_notification' | 'personal_promotion' | 'personalized_promotions_requested' | 'order_status_notification';
 }
 
 export interface WelcomeMessage extends WebSocketIncomingMessage {
@@ -252,6 +252,18 @@ export interface PersonalizedPromotionsRequestedMessage extends WebSocketIncomin
     categoryName: string;
     isActive: boolean;
   }[];
+}
+
+export interface OrderStatusNotificationMessage extends WebSocketIncomingMessage {
+  type: 'order_status_notification';
+  data: {
+    orderId: number;
+    userId: number;
+    status: string;
+    previousStatus?: string;
+    message: string;
+    timestamp: number;
+  };
 }
 
 // Reports Interfaces
@@ -312,12 +324,15 @@ export interface Order {
 }
 
 export interface OrderProduct {
+  name?: string;
+  id?: number;
   productId: number;
   productName: string;
   quantity: number;
   unitPrice: number;
   totalPrice: number;
   imageUrl?: string;
+  price?: number;
 }
 
 export interface OrderStatusHistory {
@@ -453,8 +468,12 @@ export interface NotificationItem {
 export interface NotificationsState {
   notifications: NotificationItem[];
   unreadCount: number;
-  loading: boolean;
-  error: string | null;
+  webSocket: {
+    connected: boolean;
+    connecting: boolean;
+    error: string | null;
+    activeConnections: number;
+  };
 }
 
 // WebSocket message interfaces
