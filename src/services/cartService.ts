@@ -67,7 +67,7 @@ export const updateCartItem = async (productId: number, quantity: number) => {
 // Eliminar un producto del carrito
 export const removeFromCart = async (productId: number) => {
   try {
-    const response = await axiosInstance.delete(`/api/shopping-cart-detail/${productId}`);
+    const response = await axiosInstance.delete(`/api/shopping-cart-detail/my-cart/${productId}`);
     return response.data;
   } catch (error) {
     console.error('Error removing from cart:', error);
