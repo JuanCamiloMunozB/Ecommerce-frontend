@@ -278,21 +278,6 @@ const AddPromotionModal: React.FC<AddPromotionModalProps> = ({
                 </Form.Text>
               </Form.Group>
             </div>
-
-            <div className="col-md-12 mb-3">
-              <Form.Group>
-                <Form.Check
-                  type="checkbox"
-                  name="isActive"
-                  label="Activar promoción inmediatamente"
-                  checked={formData.isActive}
-                  onChange={handleInputChange}
-                />
-                <Form.Text className="text-muted">
-                  Si está marcado, la promoción estará activa según las fechas establecidas
-                </Form.Text>
-              </Form.Group>
-            </div>
           </div>
         </Form>
       </Modal.Body>
