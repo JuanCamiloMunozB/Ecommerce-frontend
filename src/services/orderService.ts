@@ -63,21 +63,24 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
           const productsWithDetails = await Promise.all(
             order.products.map(async (product) => {
               try {
-                const productDetails = await getProductById(product.id);
+                // Ensure product.id is defined
+                const productId = product.id ?? product.productId;
+                const productDetails = await getProductById(productId);
                 return {
-                  id: product.id,
+                  id: productId,
                   quantity: product.quantity,
                   name: productDetails.name,
                   price: productDetails.price,
                   imageUrl: productDetails.imageUrl
                 };
               } catch (error) {
-                console.error(`Error fetching product ${product.id}:`, error);
+                console.error(`Error fetching product ${product.id || product.productId}:`, error);
+                const fallbackId = product.id ?? product.productId;
                 return {
-                  id: product.id,
+                  id: fallbackId,
                   quantity: product.quantity,
-                  name: `Producto #${product.id}`,
-                  price: 0,
+                  name: `Producto #${fallbackId}`,
+                  price: product.price || 0,
                   imageUrl: ''
                 };
               }
@@ -105,14 +108,21 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
               statusHistory.map(async (status) => {
                 const deliveryStatusInfo = await getDeliveryStatus(status.deliveryStatusId);
                 return {
-                  ...status,
+                  id: status.id,
+                  deliveryStatusId: status.deliveryStatusId,
+                  date: status.date,
                   statusName: deliveryStatusInfo.name
                 };
               })
             );
             
             return {
-              ...order,
+              id: order.id,
+              userId: order.userId,
+              orderDate: order.orderDate,
+              paymentMethodId: order.paymentMethodId,
+              shippingOptionId: order.shippingOptionId,
+              totalPrice: order.totalPrice,
               products: productsWithDetails,
               paymentMethod,
               shippingOption,
@@ -124,7 +134,12 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
           }
           
           return {
-            ...order,
+            id: order.id,
+            userId: order.userId,
+            orderDate: order.orderDate,
+            paymentMethodId: order.paymentMethodId,
+            shippingOptionId: order.shippingOptionId,
+            totalPrice: order.totalPrice,
             products: productsWithDetails,
             paymentMethod,
             shippingOption,
@@ -134,15 +149,22 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
           };
         } catch (error) {
           console.error(`Error fetching status for order ${order.id}:`, error);
+          const fallbackProducts = order.products.map(p => ({
+            id: p.id ?? p.productId,
+            quantity: p.quantity,
+            name: p.name || `Producto #${p.id || p.productId}`,
+            price: p.price || p.unitPrice || 0,
+            imageUrl: p.imageUrl || ''
+          }));
+          
           return {
-            ...order,
-            products: order.products.map(p => ({
-              id: p.id,
-              quantity: p.quantity,
-              name: p.name || `Producto #${p.id}`,
-              price: p.price || 0,
-              imageUrl: p.imageUrl || ''
-            })),
+            id: order.id,
+            userId: order.userId,
+            orderDate: order.orderDate,
+            paymentMethodId: order.paymentMethodId,
+            shippingOptionId: order.shippingOptionId,
+            totalPrice: order.totalPrice,
+            products: fallbackProducts,
             currentStatus: { id: 0, name: 'Error al cargar estado' },
             statusHistory: []
           };
