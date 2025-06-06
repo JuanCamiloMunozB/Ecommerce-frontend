@@ -33,6 +33,8 @@ const initialState: UserState = {
   isAuthenticated: !!localStorage.getItem('token'),
   profile: null,
   roles: [],
+  loading: false,
+  error: null,
 };
 
 // Initialize roles from token if it exists
@@ -68,8 +70,16 @@ const userSlice = createSlice({
         state.profile = { ...state.profile, ...action.payload };
       }
     },
+    rehydrateUser: (state) => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        state.token = token;
+        state.isAuthenticated = true;
+        state.roles = decodeTokenRoles(token);
+      }
+    },
   },
 });
 
-export const { setToken, setUserProfile, clearToken, updateProfile } = userSlice.actions;
+export const { setToken, setUserProfile, clearToken, updateProfile, rehydrateUser } = userSlice.actions;
 export default userSlice.reducer;
