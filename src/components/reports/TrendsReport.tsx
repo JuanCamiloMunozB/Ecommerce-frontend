@@ -52,7 +52,7 @@ const TrendsReport: React.FC = () => {
   const loadTrendsData = useCallback(async () => {
     try {
       await Promise.all([
-        dispatch(fetchTrendReport()),
+        dispatch(fetchTrendReport({ startDate: dateRange.startDate, endDate: dateRange.endDate })),
         dispatch(fetchTimePeriodSales({ dateRange, period: timePeriod })),
         dispatch(fetchCategoryTrends({ startDate: dateRange.startDate, endDate: dateRange.endDate }))
       ]);
@@ -87,12 +87,42 @@ const TrendsReport: React.FC = () => {
     return `${sign}${rate.toFixed(1)}%`;
   };
 
-  // Calcular métricas agregadas
-  const totalSales = (trendReport as TrendReportData[]).reduce((sum, trend) => sum + (trend.totalSales || 0), 0);
-  const totalOrders = (trendReport as TrendReportData[]).reduce((sum, trend) => sum + (trend.totalOrders || 0), 0);
-  const averageGrowthRate = trendReport.length > 0 
-    ? (trendReport as TrendReportData[]).reduce((sum, trend) => sum + (trend.growthRate || 0), 0) / trendReport.length 
-    : 0;
+  // Update metrics calculation to handle real data from backend
+  const totalSales = React.useMemo(() => {
+    if (trendReport.length > 0) {
+      return (trendReport as TrendReportData[])[0].totalSales || 0;
+    }
+    return (categoryTrends as CategoryTrendData[]).reduce((sum, trend) => sum + (trend.totalRevenue || 0), 0);
+  }, [trendReport, categoryTrends]);
+
+  const totalOrders = React.useMemo(() => {
+    if (trendReport.length > 0) {
+      return (trendReport as TrendReportData[])[0].totalOrders || 0;
+    }
+    // Use totalSales from backend which represents number of items sold
+    return (categoryTrends as any[]).reduce((sum, trend) => sum + (trend.totalSales || 0), 0);
+  }, [trendReport, categoryTrends]);
+
+  const averageGrowthRate = React.useMemo(() => {
+    if (categoryTrends.length > 0) {
+      const validGrowthRates = (categoryTrends as CategoryTrendData[])
+        .map(trend => trend.growthRate)
+        .filter(rate => rate !== undefined && !isNaN(rate)) as number[];
+      
+      return validGrowthRates.length > 0 
+        ? validGrowthRates.reduce((sum, rate) => sum + rate, 0) / validGrowthRates.length 
+        : 0;
+    }
+    return 0;
+  }, [categoryTrends]);
+
+  // Calculate average order value correctly
+  const averageOrderValue = React.useMemo(() => {
+    if (totalOrders > 0) {
+      return totalSales / totalOrders;
+    }
+    return 0;
+  }, [totalSales, totalOrders]);
 
   if (loading && trendReport.length === 0) {
     return (
@@ -212,7 +242,7 @@ const TrendsReport: React.FC = () => {
               <div className="mb-2">
                 <i className="bi bi-graph-up" style={{ fontSize: '2rem', color: '#28a745' }}></i>
               </div>
-              <h5 style={{ color: "#cc444b" }}>Ventas Totales</h5>
+              <h5 style={{ color: "#cc444b" }}>Ingresos Totales</h5>
               <h3 style={{ color: "#28a745", fontWeight: "800" }}>
                 ${totalSales.toLocaleString()}
               </h3>
@@ -228,11 +258,11 @@ const TrendsReport: React.FC = () => {
               <div className="mb-2">
                 <i className="bi bi-cart-check" style={{ fontSize: '2rem', color: '#007bff' }}></i>
               </div>
-              <h5 style={{ color: "#cc444b" }}>Órdenes Totales</h5>
+              <h5 style={{ color: "#cc444b" }}>Productos Vendidos</h5>
               <h3 style={{ color: "#007bff", fontWeight: "800" }}>
                 {totalOrders.toLocaleString()}
               </h3>
-              <small className="text-muted">En el período seleccionado</small>
+              <small className="text-muted">Unidades totales</small>
             </Card.Body>
           </Card>
         </Col>
@@ -244,9 +274,9 @@ const TrendsReport: React.FC = () => {
               </div>
               <h5 style={{ color: "#cc444b" }}>Valor Promedio</h5>
               <h3 style={{ color: "#ffc107", fontWeight: "800" }}>
-                ${totalOrders > 0 ? (totalSales / totalOrders).toLocaleString() : '0'}
+                ${averageOrderValue.toLocaleString()}
               </h3>
-              <small className="text-muted">Por orden</small>
+              <small className="text-muted">Por producto</small>
             </Card.Body>
           </Card>
         </Col>
@@ -259,10 +289,12 @@ const TrendsReport: React.FC = () => {
               <h5 style={{ color: "#cc444b" }}>Categoría Líder</h5>
               <h3 style={{ color: "#6f42c1", fontWeight: "800" }}>
                 {categoryTrends.length > 0 
-                  ? (categoryTrends as CategoryTrendData[]).reduce((prev, current) => 
-                      prev.totalRevenue > current.totalRevenue ? prev : current
+                  ? (categoryTrends as any[]).reduce((prev, current) => 
+                      (prev.totalRevenue || 0) > (current.totalRevenue || 0) ? prev : current
                     ).categoryName
-                  : 'N/A'
+                  : trendReport.length > 0 
+                    ? (trendReport as TrendReportData[])[0].topCategory
+                    : 'N/A'
                 }
               </h3>
               <small className="text-muted">Más vendida</small>
@@ -282,16 +314,25 @@ const TrendsReport: React.FC = () => {
               </h6>
             </Card.Header>
             <Card.Body>
-              <SalesChart salesData={(timePeriodSales as TimePeriodSalesData[]).map(item => ({
-                orderId: 0,
-                orderDate: item.date,
-                customerName: '',
-                customerEmail: '',
-                totalAmount: item.totalSales,
-                paymentMethod: '',
-                shippingOption: '',
-                deliveryStatus: ''
-              }))} />
+              {timePeriodSales.length > 0 ? (
+                <SalesChart salesData={(timePeriodSales as TimePeriodSalesData[]).map(item => ({
+                  orderId: 0,
+                  orderDate: item.date,
+                  customerName: '',
+                  customerEmail: '',
+                  totalAmount: item.totalSales,
+                  paymentMethod: '',
+                  shippingOption: '',
+                  deliveryStatus: ''
+                }))} />
+              ) : (
+                <div className="d-flex justify-content-center align-items-center" style={{ height: '300px' }}>
+                  <div className="text-center text-muted">
+                    <i className="bi bi-graph-up fs-1 mb-3 d-block"></i>
+                    <p>No hay datos de ventas para el período seleccionado</p>
+                  </div>
+                </div>
+              )}
             </Card.Body>
           </Card>
         </Col>
@@ -305,7 +346,16 @@ const TrendsReport: React.FC = () => {
               </h6>
             </Card.Header>
             <Card.Body>
-              <CategoryChart categoriesData={categoryTrends} />
+              {categoryTrends.length > 0 ? (
+                <CategoryChart categoriesData={categoryTrends} />
+              ) : (
+                <div className="d-flex justify-content-center align-items-center" style={{ height: '300px' }}>
+                  <div className="text-center text-muted">
+                    <i className="bi bi-pie-chart fs-1 mb-3 d-block"></i>
+                    <p>No hay datos de categorías para mostrar</p>
+                  </div>
+                </div>
+              )}
             </Card.Body>
           </Card>
         </Col>

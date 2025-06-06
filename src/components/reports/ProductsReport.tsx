@@ -1,43 +1,32 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card, Table, Form, Row, Col, Button, Alert, Badge, Spinner } from 'react-bootstrap';
 import { useAppDispatch, useAppSelector } from '../../hooks/store';
-import { fetchProductsReport, fetchProductPerformance } from '../../store/slices/reportsSlice';
-import ProductsChart from './charts/ProductsChart';
+import { fetchTopProducts, fetchLowProducts } from '../../store/slices/reportsSlice';
+import TopProductsChart from './charts/TopProductsChart';
 import ExportButtons from './ExportButtons';
 
+// Use the interface from the store/service
 interface ProductReportData {
-  id: number;
-  name: string;
-  category: string;
-  price: number;
-  stock: number;
-  totalSold: number;
-  revenue: number;
-  availability: string;
+  productId: number;
+  productName: string;
+  categoryName: string;
+  quantitySold: number;
+  totalRevenue: number;
+  imageUrl: string;
+  currentPrice: number;
 }
-
-const getDateRangeFrom2022 = () => {
-  const endDate = new Date();
-  const startDate = new Date('2022-01-01');
-  
-  return {
-    startDate: startDate.toISOString().split('T')[0],
-    endDate: endDate.toISOString().split('T')[0]
-  };
-};
 
 const ProductsReport: React.FC = () => {
   const dispatch = useAppDispatch();
-  const { productsReport, productPerformance, loading, error } = useAppSelector(state => state.reports);
-  const [dateRange, setDateRange] = useState(getDateRangeFrom2022());
-  const [sortBy, setSortBy] = useState<'revenue' | 'quantity' | 'stock'>('revenue');
+  const { topProducts, lowProducts, loading, error } = useAppSelector(state => state.reports);
+  const [sortBy, setSortBy] = useState<'revenue' | 'quantity' | 'price'>('revenue');
   const [filterCategory, setFilterCategory] = useState('');
 
   const loadProductsData = useCallback(async () => {
     try {
       await Promise.all([
-        dispatch(fetchProductsReport()),
-        dispatch(fetchProductPerformance())
+        dispatch(fetchTopProducts(50)), // Get more products for better analysis
+        dispatch(fetchLowProducts(20))
       ]);
     } catch (error) {
       console.error('Error loading products data:', error);
@@ -48,49 +37,55 @@ const ProductsReport: React.FC = () => {
     loadProductsData();
   }, [loadProductsData]);
 
-  const handleDateChange = (field: 'startDate' | 'endDate', value: string) => {
-    setDateRange(prev => ({ ...prev, [field]: value }));
+  const getRevenueStatusColor = (revenue: number) => {
+    if (revenue > 1000000) return 'success';
+    if (revenue > 500000) return 'info';
+    if (revenue > 100000) return 'warning';
+    return 'danger';
   };
 
-  const getStockStatusColor = (stock: number) => {
-    if (stock === 0) return 'danger';
-    if (stock < 10) return 'warning';
-    if (stock < 50) return 'info';
-    return 'success';
+  const getRevenueStatusText = (revenue: number) => {
+    if (revenue > 1000000) return 'Excelente';
+    if (revenue > 500000) return 'Bueno';
+    if (revenue > 100000) return 'Regular';
+    return 'Bajo';
   };
 
-  const getStockStatusText = (stock: number) => {
-    if (stock === 0) return 'Agotado';
-    if (stock < 10) return 'Bajo stock';
-    if (stock < 50) return 'Stock medio';
-    return 'Stock alto';
-  };
-
+  // Combine and process products data with useMemo to prevent re-creation on every render
+  const allProducts = React.useMemo(() => {
+    return [...topProducts, ...lowProducts] as ProductReportData[];
+  }, [topProducts, lowProducts]);
+  
   const sortedProducts = React.useMemo(() => {
-    if (!productsReport.length) return [];
+    if (!allProducts.length) return [];
     
-    let filtered = [...productsReport] as ProductReportData[];
+    let filtered = [...allProducts];
     if (filterCategory) {
-      filtered = (productsReport as ProductReportData[]).filter(product => 
-        product.category.toLowerCase().includes(filterCategory.toLowerCase())
+      filtered = allProducts.filter(product => 
+        product.categoryName.toLowerCase().includes(filterCategory.toLowerCase())
       );
     }
 
-    return filtered.sort((a, b) => {
+    // Remove duplicates based on productId
+    const uniqueProducts = filtered.filter((product, index, self) => 
+      index === self.findIndex(p => p.productId === product.productId)
+    );
+
+    return uniqueProducts.sort((a, b) => {
       switch (sortBy) {
         case 'revenue':
-          return b.revenue - a.revenue;
+          return b.totalRevenue - a.totalRevenue;
         case 'quantity':
-          return b.totalSold - a.totalSold;
-        case 'stock':
-          return b.stock - a.stock;
+          return b.quantitySold - a.quantitySold;
+        case 'price':
+          return b.currentPrice - a.currentPrice;
         default:
           return 0;
       }
     });
-  }, [productsReport, sortBy, filterCategory]);
+  }, [allProducts, sortBy, filterCategory]);
 
-  if (loading && productsReport.length === 0) {
+  if (loading && allProducts.length === 0) {
     return (
       <div className="d-flex justify-content-center align-items-center" style={{ height: '400px' }}>
         <Spinner animation="border" style={{ color: "#cc444b" }} />
@@ -143,34 +138,14 @@ const ProductsReport: React.FC = () => {
           <Row>
             <Col md={3}>
               <Form.Group>
-                <Form.Label>Fecha Inicio</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={dateRange.startDate}
-                  onChange={(e) => handleDateChange('startDate', e.target.value)}
-                />
-              </Form.Group>
-            </Col>
-            <Col md={3}>
-              <Form.Group>
-                <Form.Label>Fecha Fin</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={dateRange.endDate}
-                  onChange={(e) => handleDateChange('endDate', e.target.value)}
-                />
-              </Form.Group>
-            </Col>
-            <Col md={3}>
-              <Form.Group>
                 <Form.Label>Ordenar por</Form.Label>
                 <Form.Select
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as 'revenue' | 'quantity' | 'stock')}
+                  onChange={(e) => setSortBy(e.target.value as 'revenue' | 'quantity' | 'price')}
                 >
                   <option value="revenue">Ingresos</option>
                   <option value="quantity">Cantidad vendida</option>
-                  <option value="stock">Stock disponible</option>
+                  <option value="price">Precio</option>
                 </Form.Select>
               </Form.Group>
             </Col>
@@ -184,6 +159,19 @@ const ProductsReport: React.FC = () => {
                   onChange={(e) => setFilterCategory(e.target.value)}
                 />
               </Form.Group>
+            </Col>
+            <Col md={3} className="d-flex align-items-end">
+              <Button
+                onClick={loadProductsData}
+                style={{
+                  backgroundColor: "#cc444b",
+                  borderColor: "#cc444b",
+                  width: "100%"
+                }}
+              >
+                <i className="bi bi-arrow-clockwise me-2"></i>
+                Actualizar
+              </Button>
             </Col>
           </Row>
         </Card.Body>
@@ -206,7 +194,7 @@ const ProductsReport: React.FC = () => {
             <Card.Body>
               <h5 style={{ color: "#cc444b" }}>Productos Vendidos</h5>
               <h3 style={{ color: "#28a745", fontWeight: "800" }}>
-                {sortedProducts.reduce((sum, product) => sum + product.totalSold, 0).toLocaleString()}
+                {sortedProducts.reduce((sum, product) => sum + product.quantitySold, 0).toLocaleString()}
               </h3>
             </Card.Body>
           </Card>
@@ -216,7 +204,7 @@ const ProductsReport: React.FC = () => {
             <Card.Body>
               <h5 style={{ color: "#cc444b" }}>Ingresos Totales</h5>
               <h3 style={{ color: "#ffc107", fontWeight: "800" }}>
-                ${sortedProducts.reduce((sum, product) => sum + product.revenue, 0).toLocaleString()}
+                ${sortedProducts.reduce((sum, product) => sum + product.totalRevenue, 0).toLocaleString()}
               </h3>
             </Card.Body>
           </Card>
@@ -224,9 +212,9 @@ const ProductsReport: React.FC = () => {
         <Col md={3}>
           <Card className="text-center h-100 shadow-sm" style={{ border: "1px solid #ffebec" }}>
             <Card.Body>
-              <h5 style={{ color: "#cc444b" }}>Stock Bajo</h5>
+              <h5 style={{ color: "#cc444b" }}>Precio Promedio</h5>
               <h3 style={{ color: "#dc3545", fontWeight: "800" }}>
-                {sortedProducts.filter(product => product.stock < 10).length}
+                ${sortedProducts.length > 0 ? (sortedProducts.reduce((sum, product) => sum + product.currentPrice, 0) / sortedProducts.length).toLocaleString() : '0'}
               </h3>
             </Card.Body>
           </Card>
@@ -243,7 +231,7 @@ const ProductsReport: React.FC = () => {
         </Card.Header>
         <Card.Body style={{ height: '450px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ height: '100%', maxHeight: '600px', width: '100%' }}>
-            <ProductsChart productsData={productPerformance} />
+            <TopProductsChart productsData={topProducts.slice(0, 10)} />
           </div>
         </Card.Body>
       </Card>
@@ -264,49 +252,37 @@ const ProductsReport: React.FC = () => {
                   <th>Producto</th>
                   <th>Categoría</th>
                   <th>Precio</th>
-                  <th>Stock</th>
                   <th>Vendidos</th>
                   <th>Ingresos</th>
-                  <th>Estado</th>
-                  <th>Disponibilidad</th>
+                  <th>Rendimiento</th>
                 </tr>
               </thead>
               <tbody>
                 {sortedProducts.map((product: ProductReportData) => (
-                  <tr key={product.id}>
+                  <tr key={product.productId}>
                     <td className="fw-bold" style={{ color: "#cc444b" }}>
-                      {product.name}
+                      {product.productName}
                     </td>
                     <td>
                       <Badge bg="secondary" style={{ fontSize: '0.7rem' }}>
-                        {product.category}
+                        {product.categoryName}
                       </Badge>
                     </td>
-                    <td>${product.price.toLocaleString()}</td>
-                    <td>
-                      <Badge bg={getStockStatusColor(product.stock)}>
-                        {product.stock}
-                      </Badge>
-                    </td>
-                    <td className="fw-bold">{product.totalSold.toLocaleString()}</td>
+                    <td>${product.currentPrice.toLocaleString()}</td>
+                    <td className="fw-bold">{product.quantitySold.toLocaleString()}</td>
                     <td className="fw-bold" style={{ color: "#28a745" }}>
-                      ${product.revenue.toLocaleString()}
+                      ${product.totalRevenue.toLocaleString()}
                     </td>
                     <td>
-                      <Badge bg={getStockStatusColor(product.stock)}>
-                        {getStockStatusText(product.stock)}
-                      </Badge>
-                    </td>
-                    <td>
-                      <Badge bg={product.availability === 'Disponible' ? 'success' : 'warning'}>
-                        {product.availability}
+                      <Badge bg={getRevenueStatusColor(product.totalRevenue)}>
+                        {getRevenueStatusText(product.totalRevenue)}
                       </Badge>
                     </td>
                   </tr>
                 ))}
                 {sortedProducts.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="text-center py-5 text-muted">
+                    <td colSpan={6} className="text-center py-5 text-muted">
                       <i className="bi bi-box fs-1 mb-3 d-block"></i>
                       No se encontraron productos con los filtros aplicados
                     </td>

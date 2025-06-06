@@ -171,6 +171,14 @@ export interface TrendReportDTO {
   growthRate: number;
 }
 
+export interface TimePeriodSalesDTO {
+  period: string;
+  date: string;
+  totalSales: number;
+  totalOrders: number;
+  uniqueCustomers: number;
+}
+
 export interface CategoryTrendDTO {
   categoryId: number;
   categoryName: string;
@@ -179,14 +187,6 @@ export interface CategoryTrendDTO {
   averageOrderValue: number;
   growthRate: number;
   marketShare: number;
-}
-
-export interface TimePeriodSalesDTO {
-  period: string;
-  date: string;
-  totalSales: number;
-  totalOrders: number;
-  uniqueCustomers: number;
 }
 
 export interface DateRangeFilter {
@@ -288,133 +288,52 @@ export interface ProductSalesReportDTO {
   currentPrice: number;
 }
 
-export interface CategoryTrendDTO {
-  categoryName: string;
+// Add missing interfaces for trends report
+export interface TrendReportDTO {
+  period: string;
   totalSales: number;
-  totalRevenue: number;
-  salesByDate: Record<string, number>;
-  topProducts: ProductSalesReportDTO[];
+  totalOrders: number;
+  averageOrderValue: number;
+  topCategory: string;
+  growthRate: number;
 }
 
-export interface ReportsState {
-  salesReport: SalesReportDTO[];
-  topProducts: ProductSalesReportDTO[];
-  lowProducts: ProductSalesReportDTO[];
-  categoryTrends: CategoryTrendDTO[];
-  loading: boolean;
-  error: string | null;
-}
-
-export interface DateRangeFilter {
-  startDate: string;
-  endDate: string;
-}
-
-// Order interfaces
-export interface Order {
-  id: number;
-  userId: number;
-  products: OrderProduct[];
-  totalAmount: number;
-  orderDate: string;
-  status: string;
-  shippingAddress: string;
-  paymentMethod: string;
-  statusHistory: OrderStatusHistory[];
-  paymentMethodId: number;
-  shippingOptionId: number;
-  totalPrice: number;
-}
-
-export interface OrderProduct {
-  id: number;
-  name?: string;
-  productId: number;
-  productName: string;
-  quantity: number;
-  unitPrice: number;
-  totalPrice: number;
-  imageUrl?: string;
-  price?: number;
-}
-
-export interface OrderStatusHistory {
-  status: string;
-  timestamp: string;
-  note?: string;
-}
-
-export interface CartState {
-  items: CartItemWithProductDetails[];
-  totalItems: number;
-  totalAmount: number;
-  loading: boolean;
-  error: string | null;
-}
-
-export interface UserState {
-  token: string | null;
-  isAuthenticated: boolean;
-  roles: string[];
-  profile: UserProfile | null;
-  loading: boolean;
-  error: string | null;
-}
-
-
-export interface ShippingOption {
-  id: number;
-  name: string;
-  price: number;
-}
-
-export interface PaymentMethodData {
-  id: number;
-  name: string;
-}
-
-export interface DeliveryStatusData {
-  id: number;
-  name: string;
-}
-
-export interface OrderStatusData {
-  id: number;
-  deliveryStatusId: number;
+export interface TimePeriodSalesDTO {
+  period: string;
   date: string;
-  statusName: string;
+  totalSales: number;
+  totalOrders: number;
+  uniqueCustomers: number;
 }
 
-export interface OrderProductData {
-  id: number;
-  quantity: number;
-  name?: string; // Make optional to match OrderProduct
-  price?: number; // Make optional to match OrderProduct
-  imageUrl: string;
+export interface CategoryTrendDTO {
+  categoryId: number;
+  categoryName: string;
+  totalRevenue: number;
+  totalOrders: number;
+  averageOrderValue: number;
+  growthRate: number;
+  marketShare: number;
 }
 
+// ...existing code...
+
+// Fix OrderWithStatus interface
 export interface OrderWithStatus {
-  id: number;
-  userId: number;
-  products: OrderProductData[];
-  totalPrice: number;
-  orderDate: string;
-  paymentMethodId: number;
-  shippingOptionId: number;
-  // Remove conflicting properties from base Order interface
-  totalAmount?: number;
-  status?: string;
-  shippingAddress?: string;
-  statusHistory?: OrderStatusData[];
-  currentStatus?: DeliveryStatusData;
-  paymentMethod?: PaymentMethodData;
-  shippingOption?: ShippingOption;
-  statusUpdatedDate?: string;
+  paymentMethod?: { id: number; name: string };
+  shippingOption?: { id: number; name: string; price: number };
   subtotal?: number;
-  discountAmount?: number;
-  appliedPromotions?: PromotionData[];
-  subtotalBeforeDiscount?: number;
-  discountPercentage?: number;
+  currentStatus?: DeliveryStatus;
+  statusHistory?: OrderStatus[];
+  statusUpdatedDate?: string;
+  products: Array<{
+    id: number;
+    productId: number; // Add missing productId property
+    quantity: number;
+    name: string;
+    price: number;
+    imageUrl: string;
+  }>;
 }
 
 export interface PromotionData {
@@ -429,18 +348,8 @@ export interface PromotionData {
   finalAmount?: number;
 }
 export interface CreateOrderRequest {
-  orderDate?: string;
-  products: {
-    id: number;
-    quantity: number;
-  }[];
-  shippingAddress?: string;
-  paymentMethod?: string;
-  totalAmount?: number;
-  totalPrice?: number;
-  userId?: number;
-  paymentMethodId?: number;
-  shippingOptionId?: number;
+  paymentMethodId: number;
+  shippingOptionId: number;
 }
 
 // Update these to be objects instead of string unions

@@ -1,49 +1,10 @@
 import axiosInstance from './axiosService';
-import type { SalesReportDTO, ProductSalesReportDTO, CategoryTrendDTO } from '../types/interfaces';
+import type { SalesReportDTO, ProductSalesReportDTO, CategoryTrendDTO, TrendReportDTO, TimePeriodSalesDTO, ProductReportDTO, ProductPerformanceDTO } from '../types/interfaces';
 
 // Update the interface names to match existing types
 interface DateRangeFilter {
   startDate: string;
   endDate: string;
-}
-
-interface ProductReportDTO {
-  id: number;
-  name: string;
-  category: string;
-  price: number;
-  stock: number;
-  totalSold: number;
-  revenue: number;
-  availability: string;
-}
-
-interface ProductPerformanceDTO {
-  productId: number;
-  productName: string;
-  categoryName: string;
-  totalQuantitySold: number;
-  totalRevenue: number;
-  averageOrderValue: number;
-  uniqueCustomers: number;
-  stockLevel: number;
-}
-
-interface TrendReportDTO {
-  period: string;
-  totalSales: number;
-  totalOrders: number;
-  averageOrderValue: number;
-  topCategory: string;
-  growthRate: number;
-}
-
-interface TimePeriodSalesDTO {
-  period: string;
-  date: string;
-  totalSales: number;
-  totalOrders: number;
-  uniqueCustomers: number;
 }
 
 // Reporte de ventas
@@ -110,7 +71,7 @@ export const calculateAverageOrderValue = (salesData: SalesReportDTO[]): number 
 
 export const groupSalesByDate = (salesData: SalesReportDTO[]): Record<string, number> => {
   return salesData.reduce((acc, sale) => {
-    const date = sale.orderDate;
+    const date = new Date(sale.orderDate).toISOString().split('T')[0];
     acc[date] = (acc[date] || 0) + sale.totalAmount;
     return acc;
   }, {} as Record<string, number>);
@@ -119,7 +80,7 @@ export const groupSalesByDate = (salesData: SalesReportDTO[]): Record<string, nu
 export const getDateRange = (days: number) => {
   const endDate = new Date();
   const startDate = new Date();
-  startDate.setDate(endDate.getDate() - days);
+  startDate.setDate(startDate.getDate() - days);
   
   return {
     startDate: startDate.toISOString().split('T')[0],
@@ -206,3 +167,49 @@ export const calculateGrowthRate = (current: number, previous: number): number =
   if (previous === 0) return current > 0 ? 100 : 0;
   return ((current - previous) / previous) * 100;
 };
+
+// Add utility function for time period grouping
+export const groupSalesByPeriod = (salesData: SalesReportDTO[], period: 'daily' | 'weekly' | 'monthly') => {
+  return salesData.reduce((acc, sale) => {
+    const date = new Date(sale.orderDate);
+    let key: string;
+    
+    switch (period) {
+      case 'weekly': {
+        const week = getISOWeek(date);
+        key = `${date.getFullYear()}-W${week}`;
+        break;
+      }
+      case 'monthly': {
+        key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        break;
+      }
+      default: {
+        key = date.toISOString().split('T')[0];
+        break;
+      }
+    }
+    
+    if (!acc[key]) {
+      acc[key] = {
+        totalSales: 0,
+        totalOrders: 0,
+        uniqueCustomers: new Set<string>()
+      };
+    }
+    
+    acc[key].totalSales += sale.totalAmount;
+    acc[key].totalOrders += 1;
+    acc[key].uniqueCustomers.add(sale.customerEmail);
+    
+    return acc;
+  }, {} as Record<string, any>);
+};
+
+function getISOWeek(date: Date): number {
+  const tempDate = new Date(date.getTime());
+  tempDate.setHours(0, 0, 0, 0);
+  tempDate.setDate(tempDate.getDate() + 3 - (tempDate.getDay() + 6) % 7);
+  const week1 = new Date(tempDate.getFullYear(), 0, 4);
+  return 1 + Math.round(((tempDate.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+}

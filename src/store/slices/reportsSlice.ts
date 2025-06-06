@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { getSalesReport, getTopProducts, getLowProducts, getCategoryTrends } from '../../services/reportsService';
-import type { SalesReportDTO, ProductSalesReportDTO, CategoryTrendDTO } from '../../types/interfaces';
+import type { SalesReportDTO, ProductSalesReportDTO, CategoryTrendDTO, TrendReportDTO, TimePeriodSalesDTO } from '../../types/interfaces';
 
 
 // Async thunks
@@ -33,152 +33,95 @@ export const fetchCategoryTrends = createAsyncThunk(
   }
 );
 
-// New async thunks for products report
-export const fetchProductsReport = createAsyncThunk(
-  'reports/fetchProductsReport',
-  async () => {
-    // Temporary mock data until backend is implemented
-    return [
-      {
-        id: 1,
-        name: 'Producto Demo 1',
-        category: 'Categoría A',
-        price: 25000,
-        stock: 45,
-        totalSold: 120,
-        revenue: 3000000,
-        availability: 'Disponible'
-      },
-      {
-        id: 2,
-        name: 'Producto Demo 2',
-        category: 'Categoría B',
-        price: 15000,
-        stock: 8,
-        totalSold: 85,
-        revenue: 1275000,
-        availability: 'Disponible'
-      }
-    ];
-  }
-);
-
-export const fetchProductPerformance = createAsyncThunk(
-  'reports/fetchProductPerformance',
-  async () => {
-    // Temporary mock data until backend is implemented
-    return [
-      {
-        productId: 1,
-        productName: 'Producto Top 1',
-        categoryName: 'Categoría A',
-        totalQuantitySold: 150,
-        totalRevenue: 3750000,
-        averageOrderValue: 25000,
-        uniqueCustomers: 95,
-        stockLevel: 30
-      },
-      {
-        productId: 2,
-        productName: 'Producto Top 2',
-        categoryName: 'Categoría B',
-        totalQuantitySold: 120,
-        totalRevenue: 1800000,
-        averageOrderValue: 15000,
-        uniqueCustomers: 78,
-        stockLevel: 15
-      }
-    ];
-  }
-);
-
-// New async thunks for trends report
+// Update trends report to use real endpoint
 export const fetchTrendReport = createAsyncThunk(
   'reports/fetchTrendReport',
-  async () => {
-    // Temporary mock data until backend is implemented
-    return [
-      {
-        period: '2024-01',
-        totalSales: 5500000,
-        totalOrders: 280,
-        averageOrderValue: 19642,
-        topCategory: 'Categoría A',
-        growthRate: 15.2
-      },
-      {
-        period: '2024-02',
-        totalSales: 6200000,
-        totalOrders: 310,
-        averageOrderValue: 20000,
-        topCategory: 'Categoría A',
-        growthRate: 12.7
-      }
-    ];
+  async ({ startDate, endDate }: { startDate: string; endDate: string }) => {
+    // Use the existing category trends endpoint to calculate trend data
+    const categoryData = await getCategoryTrends(startDate, endDate);
+    
+    // Transform category data into trend report format
+    const totalSales = categoryData.reduce((sum, cat) => sum + (cat.totalRevenue || 0), 0);
+    const totalItemsSold = categoryData.reduce((sum, cat) => sum + ((cat as any).totalSales || 0), 0);
+    const topCategory = categoryData.length > 0 
+      ? categoryData.reduce((prev, current) => (prev.totalRevenue || 0) > (current.totalRevenue || 0) ? prev : current).categoryName
+      : 'N/A';
+    
+    return [{
+      period: `${startDate} - ${endDate}`,
+      totalSales,
+      totalOrders: totalItemsSold, // Use totalSales from backend (number of items)
+      averageOrderValue: totalItemsSold > 0 ? totalSales / totalItemsSold : 0,
+      topCategory,
+      growthRate: 0 // Will be calculated when we have historical data
+    }];
   }
 );
 
 export const fetchTimePeriodSales = createAsyncThunk(
   'reports/fetchTimePeriodSales',
-  async ({ period }: { dateRange: { startDate: string; endDate: string }; period: 'daily' | 'weekly' | 'monthly' }) => {
-    // Temporary mock data until backend is implemented
-    return [
-      {
-        period: period,
-        date: '2024-01-01',
-        totalSales: 180000,
-        totalOrders: 12,
-        uniqueCustomers: 10
-      },
-      {
-        period: period,
-        date: '2024-01-02',
-        totalSales: 220000,
-        totalOrders: 15,
-        uniqueCustomers: 13
+  async ({ dateRange, period }: { dateRange: { startDate: string; endDate: string }; period: 'daily' | 'weekly' | 'monthly' }) => {
+    // Use the existing sales report endpoint to get time period data
+    const salesData = await getSalesReport(dateRange.startDate, dateRange.endDate);
+    
+    // Group sales by the specified period
+    const groupedSales = salesData.reduce((acc, sale) => {
+      const date = new Date(sale.orderDate);
+      let key: string;
+      
+      switch (period) {
+        case 'weekly': {
+          // Group by week (ISO week)
+          const week = getISOWeek(date);
+          key = `${date.getFullYear()}-W${week}`;
+          break;
+        }
+        case 'monthly': {
+          key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+          break;
+        }
+        default: {
+          // daily
+          key = date.toISOString().split('T')[0];
+          break;
+        }
       }
-    ];
+      
+      if (!acc[key]) {
+        acc[key] = {
+          period: period,
+          date: key,
+          totalSales: 0,
+          totalOrders: 0,
+          uniqueCustomers: new Set<string>()
+        };
+      }
+      
+      acc[key].totalSales += sale.totalAmount;
+      acc[key].totalOrders += 1;
+      acc[key].uniqueCustomers.add(sale.customerEmail);
+      
+      return acc;
+    }, {} as Record<string, any>);
+    
+    // Convert to array format and calculate unique customers
+    return Object.values(groupedSales).map(item => ({
+      period: item.period,
+      date: item.date,
+      totalSales: item.totalSales,
+      totalOrders: item.totalOrders,
+      uniqueCustomers: item.uniqueCustomers.size
+    }));
   }
 );
 
-// Define interfaces for the new report types
-interface ProductReportDTO {
-  id: number;
-  name: string;
-  category: string;
-  price: number;
-  stock: number;
-  totalSold: number;
-  revenue: number;
-  availability: string;
-}
-
-interface ProductPerformanceDTO {
-  productId: number;
-  productName: string;
-  categoryName: string;
-  totalQuantitySold: number;
-  totalRevenue: number;
-  averageOrderValue: number;
-  uniqueCustomers: number;
-  stockLevel: number;
-}
-
-interface TrendReportDTO {
-  period: string;
-  totalSales: number;
-  totalOrders: number;
-  averageOrderValue: number;
-  topCategory: string;
-  growthRate: number;
-}
-
-interface TimePeriodSalesDTO {
-  period: string;
-  date: string;
-  totalSales: number;
-  totalOrders: number;
-  uniqueCustomers: number;
+// Helper function to get ISO week number
+function getISOWeek(date: Date): number {
+  const tempDate = new Date(date.getTime());
+  tempDate.setHours(0, 0, 0, 0);
+  tempDate.setDate(tempDate.getDate() + 3 - (tempDate.getDay() + 6) % 7);
+  const week1 = new Date(tempDate.getFullYear(), 0, 4);
+  return 1 + Math.round(((tempDate.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
 }
 
 // Define the state interface
@@ -187,8 +130,6 @@ interface ReportsState {
   topProducts: ProductSalesReportDTO[];
   lowProducts: ProductSalesReportDTO[];
   categoryTrends: CategoryTrendDTO[];
-  productsReport: ProductReportDTO[];
-  productPerformance: ProductPerformanceDTO[];
   trendReport: TrendReportDTO[];
   timePeriodSales: TimePeriodSalesDTO[];
   loading: boolean;
@@ -200,8 +141,6 @@ const initialState: ReportsState = {
   topProducts: [],
   lowProducts: [],
   categoryTrends: [],
-  productsReport: [],
-  productPerformance: [],
   trendReport: [],
   timePeriodSales: [],
   loading: false,
@@ -217,8 +156,6 @@ const reportsSlice = createSlice({
       state.topProducts = [];
       state.lowProducts = [];
       state.categoryTrends = [];
-      state.productsReport = [];
-      state.productPerformance = [];
       state.trendReport = [];
       state.timePeriodSales = [];
       state.error = null;
@@ -280,32 +217,6 @@ const reportsSlice = createSlice({
       .addCase(fetchCategoryTrends.rejected, (state, action) => {
         state.loading = false;
         state.error = action.error.message || 'Error al cargar tendencias por categoría';
-      })
-      // Products Report cases
-      .addCase(fetchProductsReport.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchProductsReport.fulfilled, (state, action) => {
-        state.loading = false;
-        state.productsReport = action.payload;
-      })
-      .addCase(fetchProductsReport.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.error.message || 'Error al cargar el reporte de productos';
-      })
-      // Product Performance cases
-      .addCase(fetchProductPerformance.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(fetchProductPerformance.fulfilled, (state, action) => {
-        state.loading = false;
-        state.productPerformance = action.payload;
-      })
-      .addCase(fetchProductPerformance.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.error.message || 'Error al cargar el rendimiento de productos';
       })
       // Trend Report cases
       .addCase(fetchTrendReport.pending, (state) => {
