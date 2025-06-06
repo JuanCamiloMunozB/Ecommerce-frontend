@@ -16,8 +16,19 @@ export const getShippingOptions = async (): Promise<ShippingOption[]> => {
 };
 
 export const createOrder = async (orderData: CreateOrderRequest): Promise<Order> => {
-  const response = await axiosInstance.post('/api/orders', orderData);
-  return response.data;
+  try {
+    // Ensure orderDate is set if not provided
+    const orderWithDate = {
+      ...orderData,
+      orderDate: orderData.orderDate || new Date().toISOString()
+    };
+    
+    const response = await axiosInstance.post('/api/orders', orderWithDate);
+    return response.data;
+  } catch (error) {
+    console.error('Error creating order:', error);
+    throw error;
+  }
 };
 
 export const getUserOrders = async (userId: number): Promise<Order[]> => {
@@ -62,7 +73,7 @@ export const getUserOrdersWithStatus = async (userId: number): Promise<OrderWith
                   price: productDetails.price,
                   imageUrl: productDetails.imageUrl
                 };
-              } catch (error) {
+              } catch {
                 return {
                   ...product,
                   name: `Producto #${product.id}`,

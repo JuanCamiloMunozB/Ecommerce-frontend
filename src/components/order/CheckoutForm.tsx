@@ -125,6 +125,7 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
       userId: profile.id, 
       paymentMethodId: parseInt(formData.paymentMethodId),
       shippingOptionId: parseInt(formData.shippingOptionId),
+      orderDate: new Date().toISOString(),
       products: items.map(item => ({
         id: item.productId,
         quantity: item.quantity

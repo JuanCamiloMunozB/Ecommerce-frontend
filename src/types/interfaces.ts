@@ -286,6 +286,7 @@ export interface CreateOrderRequest {
   userId: number;
   paymentMethodId: number;
   shippingOptionId: number;
+  orderDate?: string; // Add optional orderDate field
   products: {
     id: number;
     quantity: number;
