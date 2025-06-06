@@ -1,42 +1,8 @@
 import axiosInstance from './axiosService';
+import type { Promotion, UserPreference, OrderSummary } from '../types/interfaces';
 
-export interface Promotion {
-  id: number;
-  name: string;
-  discountPercentage: number;
-  startDate: string;
-  endDate: string;
-  isActive: boolean;
-  categoryId: number;
-  categoryName: string;
-}
-
-export interface UserPreference {
-  userId: number;
-  username: string;
-  categoryIds: number[];
-  categoryNames: string[];
-}
-
-export interface AppliedPromotion {
-  promotionId: number;
-  promotionName: string;
-  categoryName: string;
-  discountPercentage: number;
-  originalAmount: number;
-  discountAmount: number;
-  finalAmount: number;
-  affectedProductIds: number[];
-}
-
-export interface OrderSummary {
-  subtotal: number;
-  shippingCost: number;
-  totalDiscounts: number;
-  finalTotal: number;
-  appliedPromotions: AppliedPromotion[];
-  summary: string;
-}
+// Export types for external use
+export type { Promotion, UserPreference, OrderSummary } from '../types/interfaces';
 
 // Promociones
 export const getAllPromotions = async (): Promise<Promotion[]> => {

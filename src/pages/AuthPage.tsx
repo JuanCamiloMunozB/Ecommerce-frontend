@@ -44,15 +44,14 @@ const AuthPage = () => {
         dispatch(setToken(resp.jwt));
         addTokenInterceptor(axiosInstance);
         dispatch(setUserProfile({
-                  id: resp.id,
-                  username: resp.username,
-                  email: resp.email,
-                  address: resp.address,
-                  shoppingCartId: resp.shoppingCartId,
-                  notificationsIds: resp.notificationsIds,
-                  ordersIds: resp.ordersIds,
-                  rolesIds: resp.rolesIds
-                }));
+                    id: resp.id,
+                    username: resp.username,
+                    email: resp.email,
+                    address: resp.address,
+                    shoppingCartId: resp.shoppingCartId,
+                    ordersIds: resp.ordersIds,
+                    rolesIds: resp.rolesIds
+                  }));
         
         navigate('/dashboard');
       }

@@ -21,12 +21,12 @@ function decodeTokenRoles(token: string | null): string[] {
 }
 
 const initialState: UserState = {
-  token: null,
-  isAuthenticated: false,
-  roles: [],
   profile: null,
+  roles: [],
+  isAuthenticated: false,
   loading: false,
   error: null,
+  token: null,
 };
 
 export const userSlice = createSlice({
@@ -35,14 +35,9 @@ export const userSlice = createSlice({
   reducers: {
     setToken: (state, action: PayloadAction<string>) => {
       state.token = action.payload;
-      state.isAuthenticated = true;
-      state.roles = decodeTokenRoles(action.payload);
     },
     clearToken: (state) => {
       state.token = null;
-      state.isAuthenticated = false;
-      state.roles = [];
-      state.profile = null;
     },
     setUserProfile: (state, action: PayloadAction<UserProfile>) => {
       state.profile = action.payload;
@@ -63,8 +58,20 @@ export const userSlice = createSlice({
       state.error = action.payload;
       state.loading = false;
     },
+    checkAuthStatus: (state) => {
+      if (state.token) {
+        try {
+          state.roles = decodeTokenRoles(state.token);
+          state.isAuthenticated = true;
+        } catch (error) {
+          state.token = null;
+          state.isAuthenticated = false;
+          state.roles = [];
+        }
+      }
+    },
   },
 });
 
-export const { setToken, clearToken, setUserProfile, clearUserProfile, rehydrateUser, setUserLoading, setUserError } = userSlice.actions;
+export const { setToken, clearToken, setUserProfile, clearUserProfile, rehydrateUser, setUserLoading, setUserError, checkAuthStatus } = userSlice.actions;
 export default userSlice.reducer;

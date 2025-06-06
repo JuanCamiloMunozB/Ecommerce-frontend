@@ -5,9 +5,9 @@ import { updateUserProfile, type UpdateUserProfileRequest } from '../../services
 import { setToken, setUserProfile } from '../../store/slices/userSlice';
 import { 
   getUserPreferences, 
-  saveUserPreferences, 
-  type UserPreference 
+  saveUserPreferences
 } from '../../services/promotionService';
+import type { UserPreference } from '../../types/interfaces';
 import { getCategories } from '../../services/productService';
 import { type Category } from '../../types/interfaces';
 
@@ -135,7 +135,6 @@ const UserProfileEdit: React.FC = () => {
         email: response.email,
         address: response.address,
         shoppingCartId: response.shoppingCartId,
-        notificationsIds: response.notificationsIds,
         ordersIds: response.ordersIds,
         rolesIds: response.rolesIds
       }));

@@ -1,6 +1,9 @@
 import axiosInstance from './axiosService';
 import type { SalesReportDTO, ProductSalesReportDTO, CategoryTrendDTO, TrendReportDTO, TimePeriodSalesDTO, ProductReportDTO, ProductPerformanceDTO } from '../types/interfaces';
 
+// Export types for external use
+export type { SalesReportDTO, ProductSalesReportDTO, CategoryTrendDTO, TrendReportDTO, TimePeriodSalesDTO, ProductReportDTO, ProductPerformanceDTO } from '../types/interfaces';
+
 // Update the interface names to match existing types
 interface DateRangeFilter {
   startDate: string;
@@ -59,25 +62,44 @@ export const getCategoryTrends = async (startDate: string, endDate: string): Pro
   }
 };
 
-// Utilidades para cálculos de reportes
+// Add missing exports
+export const getTrendReport = async (startDate: string, endDate: string): Promise<TrendReportDTO[]> => {
+  try {
+    const response = await axiosInstance.get('/api/reports/trends', {
+      params: { startDate, endDate }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching trend report:', error);
+    throw error;
+  }
+};
+
+export const getTimePeriodSales = async (startDate: string, endDate: string, period: 'daily' | 'weekly' | 'monthly'): Promise<TimePeriodSalesDTO[]> => {
+  try {
+    const response = await axiosInstance.get('/api/reports/time-period-sales', {
+      params: { startDate, endDate, period }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching time period sales:', error);
+    throw error;
+  }
+};
+
+// Helper functions for reports
 export const calculateTotalRevenue = (salesData: SalesReportDTO[]): number => {
-  return salesData.reduce((total, sale) => total + sale.totalAmount, 0);
+  return salesData.reduce((total, sale) => total + sale.totalSales, 0);
 };
 
 export const calculateAverageOrderValue = (salesData: SalesReportDTO[]): number => {
   if (salesData.length === 0) return 0;
-  return calculateTotalRevenue(salesData) / salesData.length;
+  const totalRevenue = calculateTotalRevenue(salesData);
+  const totalOrders = salesData.reduce((total, sale) => total + sale.totalOrders, 0);
+  return totalOrders > 0 ? totalRevenue / totalOrders : 0;
 };
 
-export const groupSalesByDate = (salesData: SalesReportDTO[]): Record<string, number> => {
-  return salesData.reduce((acc, sale) => {
-    const date = new Date(sale.orderDate).toISOString().split('T')[0];
-    acc[date] = (acc[date] || 0) + sale.totalAmount;
-    return acc;
-  }, {} as Record<string, number>);
-};
-
-export const getDateRange = (days: number) => {
+export const getDateRange = (days: number): { startDate: string; endDate: string } => {
   const endDate = new Date();
   const startDate = new Date();
   startDate.setDate(startDate.getDate() - days);

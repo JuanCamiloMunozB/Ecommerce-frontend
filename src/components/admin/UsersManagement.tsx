@@ -3,7 +3,7 @@ import { Modal, Button, Alert, Badge, Spinner, Collapse, Card } from 'react-boot
 import { getUsersWithRoles, updateUserRole, getAllRoles, addOrderStatus, getAvailableDeliveryStatuses } from '../../services/adminService';
 import { getUserOrdersWithStatus } from '../../services/orderService';
 import type { UserWithRoles, Role, AddOrderStatusRequest } from '../../services/adminService';
-import type { OrderWithStatus, DeliveryStatusData } from '../../types/interfaces';
+import type { OrderWithStatus, DeliveryStatusData, AppliedPromotion } from '../../types/interfaces';
 
 const UsersManagement: React.FC = () => {
   const [users, setUsers] = useState<UserWithRoles[]>([]);
@@ -573,10 +573,11 @@ const UsersManagement: React.FC = () => {
                     <Card.Body className="py-2">
                       {selectedOrder.appliedPromotions && selectedOrder.appliedPromotions.length > 0 ? (
                         <>
-                          {selectedOrder.appliedPromotions.map((promotion, index: number) => (
+                          {selectedOrder.appliedPromotions.map((promotion: AppliedPromotion, index: number) => (
                             <div 
                               key={`${selectedOrder.id}-promo-${index}`}
-                              className="py-2"                              style={{ 
+                              className="py-2"
+                              style={{ 
                                 borderBottom: index < (selectedOrder.appliedPromotions?.length || 0) - 1 ? "1px solid #dee2e6" : "none"
                               }}
                             >

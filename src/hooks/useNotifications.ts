@@ -39,12 +39,12 @@ export const useNotifications = () => {
 
   // Get unread notifications
   const getUnreadNotifications = useCallback((): NotificationItem[] => {
-    return notifications.filter(notification => !notification.read);
+    return notifications.filter((notification: NotificationItem) => !notification.read);
   }, [notifications]);
 
   // Get notifications by type
-  const getNotificationsByType = useCallback((type: NotificationItem['type']): NotificationItem[] => {
-    return notifications.filter(notification => notification.type === type);
+  const getNotificationsByType = useCallback((type: string): NotificationItem[] => {
+    return notifications.filter((notification: NotificationItem) => notification.type === type);
   }, [notifications]);
 
   // Check if there are any unread notifications

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Card, Row, Col, Badge, Spinner, Alert } from 'react-bootstrap';
 import { useAppSelector } from '../../hooks/store';
-import { getUserPreferences, type UserPreference } from '../../services/promotionService';
+import { getUserPreferences } from '../../services/promotionService';
+import type { UserPreference } from '../../types/interfaces';
 
 const UserProfileView: React.FC = () => {
   const { profile, roles } = useAppSelector(state => state.user);
@@ -89,7 +90,7 @@ const UserProfileView: React.FC = () => {
                 Roles
               </label>
               <div>
-                {roles.map((role, index) => (
+                {roles.map((role: string, index: number) => (
                   <Badge 
                     key={index}
                     bg={role === 'admin' ? 'danger' : 'primary'}
@@ -128,7 +129,7 @@ const UserProfileView: React.FC = () => {
                     Categorías de productos para recibir notificaciones promocionales:
                   </p>
                   <div>
-                    {userPreferences.categoryNames.map((categoryName, index) => (
+                    {userPreferences.categoryNames.map((categoryName: string, index: number) => (
                       <Badge 
                         key={index}
                         bg="info"

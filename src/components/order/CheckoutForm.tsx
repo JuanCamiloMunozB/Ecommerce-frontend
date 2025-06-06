@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Modal, Form, Button, Alert, Card, Badge } from 'react-bootstrap';
 import { getPaymentMethods, getShippingOptions } from '../../services/orderService';
-import { getCartSummary, type OrderSummary } from '../../services/promotionService';
-import type { PaymentMethod, ShippingOption } from '../../services/orderService';
-import type { CreateOrderRequest } from '../../types/interfaces';
+import { getCartSummary } from '../../services/promotionService';
+import type { PaymentMethod, ShippingOption, CreateOrderRequest, OrderSummary, AppliedPromotion } from '../../types/interfaces';
 import { useAppSelector, useAppDispatch } from '../../hooks/store';
 import { createOrder, clearCreateOrderError, fetchUserOrders } from '../../store/slices/orderSlice';
 
@@ -122,11 +121,11 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
     const finalTotal = orderSummary ? orderSummary.finalTotal : (totalAmount + selectedShippingPrice);
 
     const orderData: CreateOrderRequest = {
-      orderDate: new Date().toISOString().split('T')[0],
       totalPrice: finalTotal,
       userId: profile.id, 
       paymentMethodId: parseInt(formData.paymentMethodId),
-      shippingOptionId: parseInt(formData.shippingOptionId),      products: items.map(item => ({
+      shippingOptionId: parseInt(formData.shippingOptionId),
+      products: items.map(item => ({
         id: item.productId,
         quantity: item.quantity
       }))
@@ -272,10 +271,10 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
                           <i className="bi bi-tag me-1"></i>
                           Promociones aplicadas:
                         </small>
-                        {orderSummary.appliedPromotions.map((promo, index) => (
+                        {orderSummary.appliedPromotions.map((promo: AppliedPromotion, index: number) => (
                           <div key={index} className="d-flex justify-content-between small text-success">
                             <span className="ms-3">• {promo.promotionName} ({promo.categoryName})</span>
-                            <span>-${promo.discountAmount.toLocaleString()}</span>
+                            <span>-${(promo.discountAmount || 0).toLocaleString()}</span>
                           </div>
                         ))}
                       </div>

@@ -200,6 +200,200 @@ export interface ReportFilters {
   category?: string;
 }
 
+// User and Profile interfaces
+export interface UserProfile {
+  id: number;
+  username: string;
+  email: string;
+  address: string;
+  ordersIds: number[];
+  rolesIds: number[];
+  shoppingCartId?: number;
+  notificationsIds?: number[];
+}
+
+export interface UserState {
+  profile: UserProfile | null;
+  roles: string[];
+  isAuthenticated: boolean;
+  loading: boolean;
+  error: string | null;
+  token: string | null;
+}
+
+// Notification interfaces
+export interface NotificationItem {
+  id: string;
+  type: 'promotion' | 'personal_promotion' | 'order' | 'system';
+  title: string;
+  message: string;
+  timestamp: number;
+  read: boolean;
+  data?: any;
+}
+
+export interface WebSocketState {
+  connected: boolean;
+  connecting: boolean;
+  error: string | null;
+  activeConnections: number;
+}
+
+export interface NotificationsState {
+  notifications: NotificationItem[];
+  unreadCount: number;
+  webSocket: WebSocketState;
+}
+
+// Cart interfaces
+export interface CartState {
+  items: CartItemWithProductDetails[];
+  totalAmount: number;
+  totalItems: number;
+  loading: boolean;
+  error: string | null;
+}
+
+// Order and Status interfaces
+export interface OrderProduct {
+  id: number;
+  quantity: number;
+  name?: string;
+  price?: number;
+  imageUrl?: string;
+}
+
+export interface OrderStatus {
+  id: number;
+  orderId: number;
+  deliveryStatusId: number;
+  date: string;
+  statusName?: string;
+}
+
+export interface DeliveryStatus {
+  id: number;
+  name: string;
+}
+
+export interface DeliveryStatusData {
+  id: number;
+  name: string;
+}
+
+export interface CreateOrderRequest {
+  totalPrice: number;
+  userId: number;
+  paymentMethodId: number;
+  shippingOptionId: number;
+  products: {
+    id: number;
+    quantity: number;
+  }[];
+}
+
+export interface OrderWithStatus extends Order {
+  currentStatus?: DeliveryStatus;
+  statusHistory?: OrderStatus[];
+  paymentMethod?: PaymentMethod;
+  shippingOption?: ShippingOption;
+  subtotal?: number;
+  discountAmount?: number;
+  discountPercentage?: number;
+  subtotalBeforeDiscount?: number;
+  appliedPromotions?: AppliedPromotion[];
+  statusUpdatedDate?: string;
+}
+
+// Promotion and Order interfaces
+export interface Promotion {
+  id: number;
+  name: string;
+  discountPercentage: number;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  categoryId: number;
+  categoryName: string;
+}
+
+export interface UserPreference {
+  userId: number;
+  username: string;
+  categoryIds: number[];
+  categoryNames: string[];
+}
+
+export interface AppliedPromotion {
+  id?: number;
+  name?: string;
+  promotionName?: string;
+  categoryName: string;
+  discountPercentage: number;
+  originalAmount?: number;
+  discountAmount?: number;
+  finalAmount?: number;
+  affectedProductIds?: number[];
+}
+
+export interface OrderSummary {
+  subtotal: number;
+  shippingCost: number;
+  totalDiscounts: number;
+  finalTotal: number;
+  appliedPromotions: AppliedPromotion[];
+  summary: string;
+}
+
+export interface Order {
+  id: number;
+  orderDate: string;
+  totalPrice: number;
+  userId: number;
+  paymentMethodId: number;
+  shippingOptionId: number;
+  products: OrderProduct[];
+}
+
+export interface PaymentMethod {
+  id: number;
+  name: string;
+}
+
+export interface ShippingOption {
+  id: number;
+  name: string;
+  price: number;
+}
+
+// Report interfaces - Update SalesReportDTO to match expected properties
+export interface SalesReportDTO {
+  orderId: number;
+  orderDate: string;
+  customerName: string;
+  customerEmail: string;
+  totalAmount: number;
+  totalSales: number;
+  totalOrders: number;
+  averageOrderValue: number;
+  paymentMethod: string;
+  shippingOption: string;
+  deliveryStatus: string;
+  date?: string;
+}
+
+export interface ProductSalesReportDTO {
+  productId: number;
+  productName: string;
+  categoryName: string;
+  totalQuantitySold: number;
+  totalRevenue: number;
+  averagePrice: number;
+  quantitySold: number;
+  imageUrl: string;
+  currentPrice: number;
+}
+
 // WebSocket Notification Types
 export interface WebSocketMessage {
   type: string;
@@ -245,175 +439,17 @@ export interface PersonalPromotionMessage extends WebSocketIncomingMessage {
 
 export interface PersonalizedPromotionsRequestedMessage extends WebSocketIncomingMessage {
   type: 'personalized_promotions_requested';
-  promotions: {
-    id: number;
-    name: string;
-    discountPercentage: number;
-    categoryName: string;
-    isActive: boolean;
-  }[];
+  data: {
+    userId: number;
+    promotions: any[];
+  };
 }
 
 export interface OrderStatusNotificationMessage extends WebSocketIncomingMessage {
   type: 'order_status_notification';
   data: {
     orderId: number;
+    newStatus: string;
     userId: number;
-    status: string;
-    previousStatus?: string;
-    message: string;
-    timestamp: number;
-  };
-}
-
-// Reports Interfaces
-export interface SalesReportDTO {
-  orderId: number;
-  orderDate: string;
-  totalAmount: number;
-  customerName: string;
-  customerEmail: string;
-  paymentMethod: string;
-  shippingOption: string;
-  deliveryStatus: string;
-}
-
-export interface ProductSalesReportDTO {
-  productId: number;
-  productName: string;
-  categoryName: string;
-  quantitySold: number;
-  totalRevenue: number;
-  imageUrl: string;
-  currentPrice: number;
-}
-
-// Add missing interfaces for trends report
-export interface TrendReportDTO {
-  period: string;
-  totalSales: number;
-  totalOrders: number;
-  averageOrderValue: number;
-  topCategory: string;
-  growthRate: number;
-}
-
-export interface TimePeriodSalesDTO {
-  period: string;
-  date: string;
-  totalSales: number;
-  totalOrders: number;
-  uniqueCustomers: number;
-}
-
-export interface CategoryTrendDTO {
-  categoryId: number;
-  categoryName: string;
-  totalRevenue: number;
-  totalOrders: number;
-  averageOrderValue: number;
-  growthRate: number;
-  marketShare: number;
-}
-
-// ...existing code...
-
-// Fix OrderWithStatus interface
-export interface OrderWithStatus {
-  paymentMethod?: { id: number; name: string };
-  shippingOption?: { id: number; name: string; price: number };
-  subtotal?: number;
-  currentStatus?: DeliveryStatus;
-  statusHistory?: OrderStatus[];
-  statusUpdatedDate?: string;
-  products: Array<{
-    id: number;
-    productId: number; // Add missing productId property
-    quantity: number;
-    name: string;
-    price: number;
-    imageUrl: string;
-  }>;
-}
-
-export interface PromotionData {
-  id: number;
-  name: string;
-  promotionName?: string;
-  discountPercentage: number;
-  categoryName: string;
-  affectedProductIds?: number[];
-  originalAmount?: number;
-  discountAmount?: number;
-  finalAmount?: number;
-}
-export interface CreateOrderRequest {
-  paymentMethodId: number;
-  shippingOptionId: number;
-}
-
-// Update these to be objects instead of string unions
-export interface OrderStatus {
-  id: number;
-  deliveryStatusId: number;
-  date: string;
-}
-
-export interface DeliveryStatus {
-  id: number;
-  name: string;
-}
-
-// Cart interfaces
-export interface CartState {
-  items: CartItemWithProductDetails[];
-  totalItems: number;
-  totalAmount: number;
-}
-
-// User interfaces
-export interface UserProfile {
-  id: number;
-  username: string;
-  email: string;
-  address?: string;
-  shoppingCartId: number;
-  notificationsIds: number[];
-  ordersIds: number[];
-  rolesIds: number[];
-}
-
-// Notification interfaces
-export interface NotificationItem {
-  id: string;
-  type: 'promotion' | 'personal_promotion' | 'system' | 'order' | 'product';
-  title: string;
-  message: string;
-  timestamp: number;
-  read: boolean;
-  data?: unknown;
-  priority?: 'low' | 'medium' | 'high';
-}
-
-export interface NotificationsState {
-  notifications: NotificationItem[];
-  unreadCount: number;
-  webSocket: {
-    connected: boolean;
-    connecting: boolean;
-    error: string | null;
-    activeConnections: number;
-  };
-}
-
-// WebSocket message interfaces
-export interface PersonalPromotionMessage {
-  userId: number;
-  timestamp: number;
-  promotion: {
-    id: number;
-    name: string;
-    discount: string;
-    category: string;
   };
 }

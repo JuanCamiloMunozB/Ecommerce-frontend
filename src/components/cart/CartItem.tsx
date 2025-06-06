@@ -62,65 +62,67 @@ const CartItem: React.FC<CartItemProps> = ({
   };
 
   return (
-    <div className="card mb-3 shadow-sm">
-      {error && <Alert variant="danger" className="m-2 p-2">{error}</Alert>}
-      <div className="row g-0">
-        <div className="col-md-3">
-          <img 
-            src={imageUrl || 'https://via.placeholder.com/150'} 
-            alt={productName}
-            className="img-fluid rounded-start"
-            style={{ height: '100%', objectFit: 'cover' }}
-          />
-        </div>
-        <div className="col-md-9">
-          <div className="card-body">
-            <div className="d-flex justify-content-between align-items-start">
-              <h5 className="card-title">{productName}</h5>
-              <button 
-                className="btn btn-sm" 
-                onClick={handleRemove}
-                disabled={isRemoving}
-                style={{
-                  color: "#cc444b",
-                  backgroundColor: "transparent"
-                }}
-              >
-                {isRemoving ? (
-                  <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                ) : (
-                  <i className="bi bi-trash"></i>
-                )}
-              </button>
-            </div>
-            <p className="card-text">
-              <small className="text-muted">Precio unitario: ${unitPrice.toLocaleString()}</small>
-            </p>
-            <div className="d-flex justify-content-between align-items-center mt-2">
-              <div className="d-flex align-items-center">
-                <label htmlFor={`quantity-${productId}`} className="me-2">Cantidad:</label>
-                <select 
-                  id={`quantity-${productId}`}
-                  className="form-select form-select-sm" 
-                  style={{ width: '70px' }}
-                  value={localQuantity}
-                  onChange={handleQuantityChange}
-                  disabled={isUpdating}
+    <>
+      <div className="card mb-3 shadow-sm">
+        {error && <Alert variant="danger" className="m-2 p-2">{error}</Alert>}
+        <div className="row g-0">
+          <div className="col-md-3">
+            <img 
+              src={imageUrl || 'https://via.placeholder.com/150'} 
+              alt={productName}
+              className="img-fluid rounded-start"
+              style={{ height: '100%', objectFit: 'cover' }}
+            />
+          </div>
+          <div className="col-md-9">
+            <div className="card-body">
+              <div className="d-flex justify-content-between align-items-start">
+                <h5 className="card-title">{productName}</h5>
+                <button 
+                  className="btn btn-sm" 
+                  onClick={handleRemove}
+                  disabled={isRemoving}
+                  style={{
+                    color: "#cc444b",
+                    backgroundColor: "transparent"
+                  }}
                 >
-                  {[...Array(10)].map((_, i) => (
-                    <option key={i+1} value={i+1}>{i+1}</option>
-                  ))}
-                </select>
-                {isUpdating && (
-                  <span className="spinner-border spinner-border-sm ms-2" role="status" aria-hidden="true"></span>
-                )}
+                  {isRemoving ? (
+                    <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                  ) : (
+                    <i className="bi bi-trash"></i>
+                  )}
+                </button>
               </div>
-              <strong className="text-accent">Subtotal: ${totalPrice.toLocaleString()}</strong>
+              <p className="card-text">
+                <small className="text-muted">Precio unitario: ${unitPrice.toLocaleString()}</small>
+              </p>
+              <div className="d-flex justify-content-between align-items-center mt-2">
+                <div className="d-flex align-items-center">
+                  <label htmlFor={`quantity-${productId}`} className="me-2">Cantidad:</label>
+                  <select 
+                    id={`quantity-${productId}`}
+                    className="form-select form-select-sm" 
+                    style={{ width: '70px' }}
+                    value={localQuantity}
+                    onChange={handleQuantityChange}
+                    disabled={isUpdating}
+                  >
+                    {[...Array(10)].map((_, i) => (
+                      <option key={i+1} value={i+1}>{i+1}</option>
+                    ))}
+                  </select>
+                  {isUpdating && (
+                    <span className="spinner-border spinner-border-sm ms-2" role="status" aria-hidden="true"></span>
+                  )}
+                </div>
+                <strong className="text-accent">Subtotal: ${totalPrice.toLocaleString()}</strong>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 };
 

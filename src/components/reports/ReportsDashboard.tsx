@@ -6,16 +6,9 @@ import { calculateTotalRevenue, calculateAverageOrderValue, getDateRange } from 
 import SalesChart from './charts/SalesChart';
 import TopProductsChart from './charts/TopProductsChart';
 import '../../styles/ExportReports.css';
+import type { CategoryTrendDTO } from '../../types/interfaces';
 
-interface CategoryTrendData {
-  categoryId: number;
-  categoryName: string;
-  totalRevenue: number;
-  totalOrders: number;
-  averageOrderValue: number;
-  growthRate?: number;
-  marketShare?: number;
-}
+interface CategoryTrendData extends CategoryTrendDTO {}
 
 const getDateRangeFrom2022 = () => {
   const endDate = new Date();

@@ -4,10 +4,10 @@ import type { CartItemWithProductDetails, CartState } from '../../types/interfac
 
 const initialState: CartState = {
   items: [],
-  totalItems: 0,
   totalAmount: 0,
+  totalItems: 0,
   loading: false,
-  error: null
+  error: null,
 };
 
 export const cartSlice = createSlice({
@@ -22,39 +22,40 @@ export const cartSlice = createSlice({
     },
     setCartItems: (state, action: PayloadAction<CartItemWithProductDetails[]>) => {
       state.items = action.payload;
-      state.totalItems = action.payload.reduce((total, item) => total + item.quantity, 0);
       state.totalAmount = action.payload.reduce((total, item) => total + item.totalPrice, 0);
+      state.totalItems = action.payload.reduce((total, item) => total + item.quantity, 0);
     },
     addCartItem: (state, action: PayloadAction<CartItemWithProductDetails>) => {
-      const existingItemIndex = state.items.findIndex(item => item.productId === action.payload.productId);
-      if (existingItemIndex >= 0) {
-        state.items[existingItemIndex].quantity += action.payload.quantity;
-        state.items[existingItemIndex].totalPrice += action.payload.totalPrice;
+      const existingItem = state.items.find(item => item.productId === action.payload.productId);
+      
+      if (existingItem) {
+        existingItem.quantity += action.payload.quantity;
+        existingItem.totalPrice = existingItem.quantity * existingItem.price;
       } else {
         state.items.push(action.payload);
       }
-      state.totalItems = state.items.reduce((total, item) => total + item.quantity, 0);
+      
       state.totalAmount = state.items.reduce((total, item) => total + item.totalPrice, 0);
+      state.totalItems = state.items.reduce((total, item) => total + item.quantity, 0);
     },
-    updateCartItem: (state, action: PayloadAction<{ productId: number, quantity: number, totalPrice: number }>) => {
-      const { productId, quantity, totalPrice } = action.payload;
-      const item = state.items.find(item => item.productId === productId);
+    updateCartItem: (state, action: PayloadAction<{ productId: number; quantity: number }>) => {
+      const item = state.items.find(item => item.productId === action.payload.productId);
       if (item) {
-        item.quantity = quantity;
-        item.totalPrice = totalPrice;
-        state.totalItems = state.items.reduce((total, item) => total + item.quantity, 0);
+        item.quantity = action.payload.quantity;
+        item.totalPrice = item.quantity * item.price;
         state.totalAmount = state.items.reduce((total, item) => total + item.totalPrice, 0);
+        state.totalItems = state.items.reduce((total, item) => total + item.quantity, 0);
       }
     },
     removeCartItem: (state, action: PayloadAction<number>) => {
       state.items = state.items.filter(item => item.productId !== action.payload);
-      state.totalItems = state.items.reduce((total, item) => total + item.quantity, 0);
       state.totalAmount = state.items.reduce((total, item) => total + item.totalPrice, 0);
+      state.totalItems = state.items.reduce((total, item) => total + item.quantity, 0);
     },
     clearCart: (state) => {
       state.items = [];
-      state.totalItems = 0;
       state.totalAmount = 0;
+      state.totalItems = 0;
     }
   }
 });

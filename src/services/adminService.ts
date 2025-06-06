@@ -1,4 +1,5 @@
 import axiosInstance from './axiosService';
+import type { DeliveryStatusData } from '../types/interfaces';
 
 export interface User {
   id: number;
@@ -89,7 +90,7 @@ export const getUsersWithRoles = async (): Promise<UserWithRoles[]> => {
 };
 
 // Obtener estados de delivery disponibles
-export const getAvailableDeliveryStatuses = async (): Promise<any[]> => {
+export const getAvailableDeliveryStatuses = async (): Promise<DeliveryStatusData[]> => {
   try {
     const response = await axiosInstance.get('/api/delivery-statuses');
     return response.data;

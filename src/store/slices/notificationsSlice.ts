@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import type { 
-  NotificationsState, 
+import type {
+  NotificationsState,
   NotificationItem,
   PromotionNotificationMessage,
   PersonalPromotionMessage,
@@ -94,51 +94,35 @@ const notificationsSlice = createSlice({
     },
 
     addPersonalPromotionNotification: (state, action: PayloadAction<PersonalPromotionMessage>) => {
-      const notification: NotificationItem = {
-        id: `personal-${action.payload.promotion.id}-${action.payload.timestamp}`,
+      const newNotification: NotificationItem = {
+        id: `personal-${action.payload.data.id}-${action.payload.timestamp}`,
         type: 'personal_promotion',
-        title: '🎁 Promoción Personalizada',
-        message: `${action.payload.promotion.name} - ${action.payload.promotion.discount} en ${action.payload.promotion.category}`,
-        timestamp: action.payload.timestamp,
-        read: false,
-        data: action.payload.promotion,
-      };
-      
-      // Add notification
-      state.notifications.unshift(notification);
-      
-      // Keep only the last 50 notifications
-      if (state.notifications.length > 50) {
-        state.notifications = state.notifications.slice(0, 50);
-      }
-      
-      state.unreadCount += 1;
-    },
-
-    addOrderStatusNotification: (state, action: PayloadAction<OrderStatusNotificationMessage>) => {
-      const notification: NotificationItem = {
-        id: `order-${action.payload.data.orderId}-${action.payload.timestamp}`,
-        type: 'order',
-        title: '📦 Actualización de Pedido',
-        message: action.payload.data.message,
+        title: 'Promoción Personal',
+        message: `${action.payload.data.name} - ${action.payload.data.discountPercentage}% en ${action.payload.data.categoryName}`,
         timestamp: action.payload.timestamp,
         read: false,
         data: action.payload.data,
       };
-      
-      // Add notification
-      state.notifications.unshift(notification);
-      
-      // Keep only the last 50 notifications
-      if (state.notifications.length > 50) {
-        state.notifications = state.notifications.slice(0, 50);
-      }
-      
+      state.notifications.unshift(newNotification);
+      state.unreadCount += 1;
+    },
+
+    addOrderStatusNotification: (state, action: PayloadAction<OrderStatusNotificationMessage>) => {
+      const newNotification: NotificationItem = {
+        id: `order-${action.payload.data.orderId}-${action.payload.timestamp}`,
+        type: 'order',
+        title: 'Estado de Orden Actualizado',
+        message: `Tu orden #${action.payload.data.orderId} ha cambiado a: ${action.payload.data.newStatus}`,
+        timestamp: action.payload.timestamp,
+        read: false,
+        data: action.payload.data,
+      };
+      state.notifications.unshift(newNotification);
       state.unreadCount += 1;
     },
 
     markNotificationAsRead: (state, action: PayloadAction<string>) => {
-      const notification = state.notifications.find(n => n.id === action.payload);
+      const notification = state.notifications.find((n: NotificationItem) => n.id === action.payload);
       if (notification && !notification.read) {
         notification.read = true;
         state.unreadCount = Math.max(0, state.unreadCount - 1);
@@ -146,14 +130,13 @@ const notificationsSlice = createSlice({
     },
 
     markAllNotificationsAsRead: (state) => {
-      state.notifications.forEach(notification => {
+      state.notifications.forEach((notification: NotificationItem) => {
         notification.read = true;
       });
       state.unreadCount = 0;
     },
-
     removeNotification: (state, action: PayloadAction<string>) => {
-      const index = state.notifications.findIndex(n => n.id === action.payload);
+      const index = state.notifications.findIndex((n: NotificationItem) => n.id === action.payload);
       if (index !== -1) {
         const notification = state.notifications[index];
         if (!notification.read) {
@@ -171,10 +154,10 @@ const notificationsSlice = createSlice({
     // Bulk operations
     clearOldNotifications: (state, action: PayloadAction<number>) => {
       const cutoffTime = action.payload;
-      const oldNotifications = state.notifications.filter(n => n.timestamp < cutoffTime);
-      const unreadOldNotifications = oldNotifications.filter(n => !n.read).length;
+      const oldNotifications = state.notifications.filter((n: NotificationItem) => n.timestamp < cutoffTime);
+      const unreadOldNotifications = oldNotifications.filter((n: NotificationItem) => !n.read).length;
       
-      state.notifications = state.notifications.filter(n => n.timestamp >= cutoffTime);
+      state.notifications = state.notifications.filter((n: NotificationItem) => n.timestamp >= cutoffTime);
       state.unreadCount = Math.max(0, state.unreadCount - unreadOldNotifications);
     },
   },
