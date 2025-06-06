@@ -3,7 +3,11 @@ import ProductsList from '../products/ProductsList';
 import ProductFilters from '../products/ProductFilters';
 import AddProductModal from '../products/AddProductModal';
 import UsersManagement from '../admin/UsersManagement';
-import { Tabs, Tab } from 'react-bootstrap';
+import ReportsDashboard from '../reports/ReportsDashboard';
+import SalesReport from '../reports/SalesReport';
+import ProductsReport from '../reports/ProductsReport';
+import TrendsReport from '../reports/TrendsReport';
+import { Tabs, Tab, Button } from 'react-bootstrap';
 import type { AdminDashboardProps } from '../../types/interfaces';
 
 const PAGE_SIZE = 6;
@@ -21,6 +25,7 @@ const AdminDashboard = ({
   const [activeCategory, setActiveCategory] = useState<number | undefined>(undefined);
   const [showAddModal, setShowAddModal] = useState(false);
   const [activeTab, setActiveTab] = useState('products');
+  const [reportsView, setReportsView] = useState<'dashboard' | 'sales' | 'products' | 'trends'>('dashboard');
   const totalPages = Math.ceil(products.length / PAGE_SIZE);
   const paginatedProducts = products.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
@@ -40,6 +45,13 @@ const AdminDashboard = ({
 
   const handleTabChange = (tabKey: string | null) => {
     if (tabKey) setActiveTab(tabKey);
+  };
+
+  // Obtener el nombre de la categoría activa
+  const getActiveCategoryName = () => {
+    if (!activeCategory) return undefined;
+    const category = categories.find(cat => cat.id === activeCategory);
+    return category?.name;
   };
 
   // Estilos para las pestañas
@@ -117,6 +129,11 @@ const AdminDashboard = ({
             <div className="d-flex justify-content-between align-items-center mb-4">
               <h4 style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins" }}>
                 Catálogo de productos
+                {activeCategory && (
+                  <span className="text-muted fw-normal ms-2" style={{ fontSize: "1rem" }}>
+                    • {getActiveCategoryName()}
+                  </span>
+                )}
               </h4>
               <button 
                 className="btn" 
@@ -140,6 +157,8 @@ const AdminDashboard = ({
               refreshProducts={refreshProducts}
               categories={categories}
               availabilities={availabilities}
+              activeCategory={activeCategory}
+              activeCategoryName={getActiveCategoryName()}
             />
 
             <div className="mt-4 d-flex justify-content-center gap-3">
@@ -186,11 +205,64 @@ const AdminDashboard = ({
       )}
 
       {activeTab === "reports" && (
-        <div className="mt-4 p-3">
-          <h4 style={{ color: "#cc444b", fontWeight: "800", fontFamily: "Poppins"  }}>
-            Dashboard de reportes
-          </h4>
-          <p>El contenido de reportes se mostrará aquí.</p>
+        <div className="mt-4">
+          <div className="mb-3">
+            <div className="btn-group">
+              <Button
+                variant={reportsView === 'dashboard' ? 'primary' : 'outline-primary'}
+                onClick={() => setReportsView('dashboard')}
+                style={{
+                  backgroundColor: reportsView === 'dashboard' ? "#cc444b" : "transparent",
+                  borderColor: "#cc444b",
+                  color: reportsView === 'dashboard' ? "#ffffff" : "#cc444b"
+                }}
+              >
+                <i className="bi bi-speedometer2 me-1"></i>
+                Dashboard
+              </Button>
+              <Button
+                variant={reportsView === 'sales' ? 'primary' : 'outline-primary'}
+                onClick={() => setReportsView('sales')}
+                style={{
+                  backgroundColor: reportsView === 'sales' ? "#cc444b" : "transparent",
+                  borderColor: "#cc444b",
+                  color: reportsView === 'sales' ? "#ffffff" : "#cc444b"
+                }}
+              >
+                <i className="bi bi-graph-up me-1"></i>
+                Ventas
+              </Button>
+              <Button
+                variant={reportsView === 'products' ? 'primary' : 'outline-primary'}
+                onClick={() => setReportsView('products')}
+                style={{
+                  backgroundColor: reportsView === 'products' ? "#cc444b" : "transparent",
+                  borderColor: "#cc444b",
+                  color: reportsView === 'products' ? "#ffffff" : "#cc444b"
+                }}
+              >
+                <i className="bi bi-box me-1"></i>
+                Productos
+              </Button>
+              <Button
+                variant={reportsView === 'trends' ? 'primary' : 'outline-primary'}
+                onClick={() => setReportsView('trends')}
+                style={{
+                  backgroundColor: reportsView === 'trends' ? "#cc444b" : "transparent",
+                  borderColor: "#cc444b",
+                  color: reportsView === 'trends' ? "#ffffff" : "#cc444b"
+                }}
+              >
+                <i className="bi bi-trending-up me-1"></i>
+                Tendencias
+              </Button>
+            </div>
+          </div>
+
+          {reportsView === 'dashboard' && <ReportsDashboard />}
+          {reportsView === 'sales' && <SalesReport />}
+          {reportsView === 'products' && <ProductsReport />}
+          {reportsView === 'trends' && <TrendsReport />}
         </div>
       )}
       

@@ -1,0 +1,107 @@
+/* Estilos específicos para exportación de reportes */
+
+/* Ocultar elementos no deseados en PDF */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  .container-fluid {
+    margin: 0;
+    padding: 15px;
+  }
+  
+  .card {
+    break-inside: avoid;
+    margin-bottom: 20px;
+  }
+  
+  .table {
+    font-size: 12px;
+  }
+  
+  .btn, .dropdown {
+    display: none;
+  }
+}
+
+/* Estilos para mejorar la captura de pantalla en PDF */
+.export-content {
+  background-color: white;
+  padding: 20px;
+  min-height: 100vh;
+}
+
+.export-content .card {
+  box-shadow: none !important;
+  border: 1px solid #dee2e6 !important;
+}
+
+.export-content .table {
+  border-collapse: collapse;
+}
+
+.export-content .table th,
+.export-content .table td {
+  border: 1px solid #dee2e6;
+  padding: 8px;
+  font-size: 11px;
+}
+
+/* Estilos para botones de exportación */
+.export-buttons {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.export-buttons .btn {
+  border-radius: 6px;
+  font-weight: 500;
+  padding: 8px 16px;
+  transition: all 0.2s ease;
+}
+
+.export-buttons .btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.export-buttons .dropdown-menu {
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  border: none;
+  padding: 8px 0;
+}
+
+.export-buttons .dropdown-item {
+  padding: 10px 20px;
+  font-weight: 500;
+  color: #495057;
+  transition: all 0.2s ease;
+}
+
+.export-buttons .dropdown-item:hover {
+  background-color: #f8f9fa;
+  color: #28a745;
+}
+
+.export-buttons .dropdown-item i {
+  width: 16px;
+  text-align: center;
+}
+
+/* Responsive para botones de exportación */
+@media (max-width: 768px) {
+  .export-buttons {
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  
+  .export-buttons .btn,
+  .export-buttons .dropdown-toggle {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, Alert, Badge, Row, Col, Button, Collapse } from 'react-bootstrap';
 import { useAppDispatch, useAppSelector } from '../../hooks/store';
 import { fetchUserOrders, clearOrderError } from '../../store/slices/orderSlice';
+import type { OrderWithStatus } from '../../types/interfaces';
 
 const OrdersList: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -48,6 +49,19 @@ const OrdersList: React.FC = () => {
         ? prev.filter(id => id !== orderId)
         : [...prev, orderId]
     );
+  };
+  // Función para verificar si hay descuentos
+  const hasDiscounts = (order: OrderWithStatus) => {
+    return (order.discountAmount && order.discountAmount > 0) || 
+           (order.appliedPromotions && order.appliedPromotions.length > 0);
+  };
+
+  // Función para obtener el precio original si hay descuento
+  const getOriginalPrice = (order: OrderWithStatus) => {
+    if (order.subtotalBeforeDiscount && order.subtotalBeforeDiscount > order.totalPrice) {
+      return order.subtotalBeforeDiscount;
+    }
+    return null;
   };
 
   if (!profile) {
@@ -126,7 +140,7 @@ const OrdersList: React.FC = () => {
             <Col xs={2} className="border-end border-2">
               <small>ORDEN</small>
             </Col>
-            <Col xs={3} className="border-end border-2">
+            <Col xs={2} className="border-end border-2">
               <small>FECHA</small>
             </Col>
             <Col xs={2} className="border-end border-2">
@@ -136,6 +150,9 @@ const OrdersList: React.FC = () => {
               <small>TOTAL</small>
             </Col>
             <Col xs={2} className="border-end border-2">
+              <small>DESCUENTOS</small>
+            </Col>
+            <Col xs={1} className="border-end border-2">
               <small>PRODUCTOS</small>
             </Col>
             <Col xs={1}>
@@ -157,7 +174,7 @@ const OrdersList: React.FC = () => {
                 <Col xs={2} className="border-end border-2" style={{ paddingRight: "15px" }}>
                   <strong className="text-dark">#{order.id}</strong>
                 </Col>
-                <Col xs={3} className="border-end border-2" style={{ paddingRight: "15px" }}>
+                <Col xs={2} className="border-end border-2" style={{ paddingRight: "15px" }}>
                   <span className="text-dark">{formatDate(order.orderDate)}</span>
                 </Col>
                 <Col xs={2} className="border-end border-2" style={{ paddingRight: "15px" }}>
@@ -166,13 +183,45 @@ const OrdersList: React.FC = () => {
                   </Badge>
                 </Col>
                 <Col xs={2} className="border-end border-2" style={{ paddingRight: "15px" }}>
-                  <span className="fw-bold" style={{ color: "#cc444b" }}>
-                    ${order.totalPrice.toLocaleString()}
-                  </span>
+                  <div className="d-flex flex-column">
+                    <span className="fw-bold" style={{ color: "#cc444b" }}>
+                      ${order.totalPrice.toLocaleString()}
+                    </span>
+                    {getOriginalPrice(order) && (
+                      <small className="text-muted text-decoration-line-through">
+                        ${getOriginalPrice(order)?.toLocaleString()}
+                      </small>
+                    )}
+                  </div>
+                </Col>                <Col xs={2} className="border-end border-2" style={{ paddingRight: "15px" }}>
+                  {hasDiscounts(order) ? (
+                    <div className="d-flex flex-column">
+                      {order.discountAmount && order.discountAmount > 0 && (
+                        <Badge bg="success" className="mb-1" style={{ fontSize: '0.7rem' }}>
+                          <i className="bi bi-tag-fill me-1"></i>
+                          -${order.discountAmount.toLocaleString()}
+                        </Badge>
+                      )}
+                      {order.discountPercentage && order.discountPercentage > 0 && (
+                        <small className="text-success">
+                          -{order.discountPercentage}%
+                        </small>
+                      )}
+                      {order.appliedPromotions && order.appliedPromotions.length > 0 && (
+                        <small className="text-success" style={{ fontSize: '0.7rem' }}>
+                          {order.appliedPromotions.length} promoción{order.appliedPromotions.length !== 1 ? 'es' : ''}
+                        </small>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="text-muted small">
+                      Sin descuentos
+                    </span>
+                  )}
                 </Col>
-                <Col xs={2} className="border-end border-2" style={{ paddingRight: "15px" }}>
+                <Col xs={1} className="border-end border-2" style={{ paddingRight: "15px" }}>
                   <span className="text-muted">
-                    {order.products.length} {order.products.length === 1 ? 'producto' : 'productos'}
+                    {order.products.length}
                   </span>
                 </Col>
                 <Col xs={1}>
@@ -193,7 +242,7 @@ const OrdersList: React.FC = () => {
                   <hr className="my-3" style={{ border: "1px solid #dee2e6" }} />
                   <Row>
                     {/* Productos */}
-                    <Col md={6}>
+                    <Col md={hasDiscounts(order) ? 4 : 6}>
                       <Card className="h-100" style={{ border: "2px solid #dee2e6" }}>
                         <Card.Header 
                           className="bg-light py-2"
@@ -201,7 +250,7 @@ const OrdersList: React.FC = () => {
                         >
                           <h6 className="mb-0 text-muted">
                             <i className="bi bi-box me-2"></i>
-                            Productos en esta orden
+                            Productos ({order.products.length})
                           </h6>
                         </Card.Header>
                         <Card.Body className="py-2">
@@ -236,8 +285,101 @@ const OrdersList: React.FC = () => {
                       </Card>
                     </Col>
 
+                    {/* Promociones aplicadas - Solo si hay descuentos */}
+                    {hasDiscounts(order) && (
+                      <Col md={4}>
+                        <Card className="h-100" style={{ border: "2px solid #dee2e6" }}>
+                          <Card.Header 
+                            className="bg-light py-2"
+                            style={{ borderBottom: "2px solid #dee2e6" }}
+                          >
+                            <h6 className="mb-0 text-muted">
+                              <i className="bi bi-tag-fill me-2"></i>
+                              Descuentos aplicados
+                            </h6>
+                          </Card.Header>                          <Card.Body className="py-2">
+                            {order.appliedPromotions && order.appliedPromotions.length > 0 ? (
+                              <>
+                                {order.appliedPromotions.map((promotion, index: number) => (
+                                  <div 
+                                    key={`${order.id}-promo-${index}`}
+                                    className="py-2"
+                                    style={{ 
+                                      borderBottom: index < order.appliedPromotions!.length - 1 ? "1px solid #dee2e6" : "none"
+                                    }}
+                                  >
+                                    <div className="d-flex justify-content-between align-items-start mb-1">
+                                      <span className="text-dark small fw-bold">
+                                        {promotion.promotionName || promotion.name}
+                                      </span>
+                                      <Badge bg="success" style={{ fontSize: '0.7rem' }}>
+                                        -{promotion.discountPercentage}%
+                                      </Badge>
+                                    </div>
+                                    <div className="small text-muted mb-1">
+                                      Categoría: {promotion.categoryName}
+                                    </div>                                    <div className="d-flex justify-content-between small">
+                                      <span className="text-muted">Monto original:</span>
+                                      <span>${promotion.originalAmount?.toLocaleString() || 'N/A'}</span>
+                                    </div>
+                                    <div className="d-flex justify-content-between small">
+                                      <span className="text-success fw-bold">Descuento:</span>
+                                      <span className="text-success fw-bold">-${promotion.discountAmount?.toLocaleString() || 'N/A'}</span>
+                                    </div>
+                                    <div className="d-flex justify-content-between small">
+                                      <span className="text-dark">Monto final:</span>
+                                      <span className="fw-bold">${promotion.finalAmount?.toLocaleString() || 'N/A'}</span>
+                                    </div>
+                                    {promotion.affectedProductIds && promotion.affectedProductIds.length > 0 && (
+                                      <div className="small text-muted mt-1">
+                                        Productos afectados: {promotion.affectedProductIds.length}
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              </>
+                            ) : (                              <>
+                                {/* Mostrar descuento general si no hay promociones específicas */}
+                                {order.discountAmount && order.discountAmount > 0 && (
+                                  <div className="py-2">
+                                    <div className="d-flex justify-content-between align-items-center mb-2">
+                                      <span className="text-dark small fw-bold">Descuento aplicado</span>
+                                      <Badge bg="success" style={{ fontSize: '0.7rem' }}>
+                                        {order.discountPercentage ? `-${order.discountPercentage}%` : 'Descuento'}
+                                      </Badge>
+                                    </div>
+                                    <div className="d-flex justify-content-between small">
+                                      <span className="text-success fw-bold">Monto descontado:</span>
+                                      <span className="text-success fw-bold">-${order.discountAmount.toLocaleString()}</span>
+                                    </div>
+                                    {order.subtotalBeforeDiscount && (
+                                      <div className="d-flex justify-content-between small">
+                                        <span className="text-muted">Subtotal original:</span>
+                                        <span>${order.subtotalBeforeDiscount.toLocaleString()}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </>
+                            )}
+                            
+                            {/* Resumen de ahorros */}
+                            {hasDiscounts(order) && (
+                              <div className="mt-3 pt-2" style={{ borderTop: "1px solid #dee2e6" }}>
+                                <div className="d-flex justify-content-between">
+                                  <strong className="text-success small">Total ahorrado:</strong>                                  <strong className="text-success small">
+                                    ${(order.discountAmount || 0).toLocaleString()}
+                                  </strong>
+                                </div>
+                              </div>
+                            )}
+                          </Card.Body>
+                        </Card>
+                      </Col>
+                    )}
+
                     {/* Historial de estados */}
-                    <Col md={6}>
+                    <Col md={hasDiscounts(order) ? 4 : 6}>
                       <Card className="h-100" style={{ border: "2px solid #dee2e6" }}>
                         <Card.Header 
                           className="bg-light py-2"
