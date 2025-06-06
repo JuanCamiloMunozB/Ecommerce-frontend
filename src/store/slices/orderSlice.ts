@@ -84,7 +84,19 @@ export const orderSlice = createSlice({
         state.createOrderLoading = false;
         // Agregar la nueva orden sin estado por ahora (se actualizará en el próximo fetch)
         const newOrderWithStatus: OrderWithStatus = {
-          ...action.payload,
+          id: action.payload.id,
+          userId: action.payload.userId,
+          orderDate: action.payload.orderDate,
+          paymentMethodId: action.payload.paymentMethodId,
+          shippingOptionId: action.payload.shippingOptionId,
+          totalPrice: action.payload.totalPrice,
+          products: action.payload.products.map(product => ({
+            id: product.id,
+            quantity: product.quantity,
+            name: product.name || product.productName,
+            price: product.price || product.unitPrice,
+            imageUrl: product.imageUrl || ''
+          })),
           currentStatus: { id: 1, name: 'Pendiente' }, // Estado por defecto
           statusHistory: []
         };

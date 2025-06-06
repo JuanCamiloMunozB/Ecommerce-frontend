@@ -321,11 +321,14 @@ export interface Order {
   shippingAddress: string;
   paymentMethod: string;
   statusHistory: OrderStatusHistory[];
+  paymentMethodId: number;
+  shippingOptionId: number;
+  totalPrice: number;
 }
 
 export interface OrderProduct {
+  id: number;
   name?: string;
-  id?: number;
   productId: number;
   productName: string;
   quantity: number;
@@ -385,8 +388,8 @@ export interface OrderStatusData {
 export interface OrderProductData {
   id: number;
   quantity: number;
-  name: string;
-  price: number;
+  name?: string; // Make optional to match OrderProduct
+  price?: number; // Make optional to match OrderProduct
   imageUrl: string;
 }
 
@@ -398,8 +401,12 @@ export interface OrderWithStatus {
   orderDate: string;
   paymentMethodId: number;
   shippingOptionId: number;
-  currentStatus?: DeliveryStatusData;
+  // Remove conflicting properties from base Order interface
+  totalAmount?: number;
+  status?: string;
+  shippingAddress?: string;
   statusHistory?: OrderStatusData[];
+  currentStatus?: DeliveryStatusData;
   paymentMethod?: PaymentMethodData;
   shippingOption?: ShippingOption;
   statusUpdatedDate?: string;
@@ -422,17 +429,31 @@ export interface PromotionData {
   finalAmount?: number;
 }
 export interface CreateOrderRequest {
+  orderDate?: string;
   products: {
     productId: number;
     quantity: number;
   }[];
-  shippingAddress: string;
-  paymentMethod: string;
-  totalAmount: number;
+  shippingAddress?: string;
+  paymentMethod?: string;
+  totalAmount?: number;
+  totalPrice?: number;
+  userId?: number;
+  paymentMethodId?: number;
+  shippingOptionId?: number;
 }
 
-export type OrderStatus = 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
-export type DeliveryStatus = 'preparing' | 'shipped' | 'in_transit' | 'delivered' | 'failed';
+// Update these to be objects instead of string unions
+export interface OrderStatus {
+  id: number;
+  deliveryStatusId: number;
+  date: string;
+}
+
+export interface DeliveryStatus {
+  id: number;
+  name: string;
+}
 
 // Cart interfaces
 export interface CartState {
