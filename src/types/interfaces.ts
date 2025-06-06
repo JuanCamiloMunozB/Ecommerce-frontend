@@ -431,7 +431,7 @@ export interface PromotionData {
 export interface CreateOrderRequest {
   orderDate?: string;
   products: {
-    productId: number;
+    id: number;
     quantity: number;
   }[];
   shippingAddress?: string;

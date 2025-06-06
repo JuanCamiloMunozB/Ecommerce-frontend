@@ -127,14 +127,14 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({
       userId: profile.id, 
       paymentMethodId: parseInt(formData.paymentMethodId),
       shippingOptionId: parseInt(formData.shippingOptionId),      products: items.map(item => ({
-        productId: item.productId,
+        id: item.productId,
         quantity: item.quantity
       }))
     };
 
     try {
       await dispatch(createOrder(orderData)).unwrap();
-      dispatch(fetchUserOrders(profile.id)); 
+      dispatch(fetchUserOrders(profile.id));
       onCheckoutSuccess();
       onHide();
     } catch (err: unknown) {

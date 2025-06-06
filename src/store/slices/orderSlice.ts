@@ -36,6 +36,7 @@ export const createOrder = createAsyncThunk(
   'orders/createOrder',
   async (orderData: CreateOrderRequest, { rejectWithValue }) => {
     try {
+
       const newOrder = await createOrderApi(orderData);
       return newOrder;
     } catch (error: any) {
@@ -83,6 +84,7 @@ export const orderSlice = createSlice({
       .addCase(createOrder.fulfilled, (state, action: PayloadAction<Order>) => {
         state.createOrderLoading = false;
         // Agregar la nueva orden sin estado por ahora (se actualizará en el próximo fetch)
+        console.log('Nueva orden creada:', action.payload);
         const newOrderWithStatus: OrderWithStatus = {
           id: action.payload.id,
           userId: action.payload.userId,
