@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { getSalesReport, getTopProducts, getLowProducts, getCategoryTrends } from '../../services/reportsService';
-import type { SalesReportDTO, ProductSalesReportDTO, CategoryTrendDTO, TrendReportDTO, TimePeriodSalesDTO } from '../../types/interfaces';
+import type { CategoryTrendDTO, TrendReportDTO, TimePeriodSalesDTO } from '../../types/interfaces';
 
 
 // Async thunks
@@ -126,9 +126,9 @@ function getISOWeek(date: Date): number {
 
 // Define the state interface
 interface ReportsState {
-  salesReport: SalesReportDTO[];
-  topProducts: ProductSalesReportDTO[];
-  lowProducts: ProductSalesReportDTO[];
+  salesReport: any[];
+  topProducts: any[];
+  lowProducts: any[];
   categoryTrends: CategoryTrendDTO[];
   trendReport: TrendReportDTO[];
   timePeriodSales: TimePeriodSalesDTO[];
@@ -171,7 +171,7 @@ const reportsSlice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(fetchSalesReport.fulfilled, (state, action: PayloadAction<SalesReportDTO[]>) => {
+      .addCase(fetchSalesReport.fulfilled, (state, action: PayloadAction<any[]>) => {
         state.loading = false;
         state.salesReport = action.payload;
       })
@@ -184,7 +184,7 @@ const reportsSlice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(fetchTopProducts.fulfilled, (state, action: PayloadAction<ProductSalesReportDTO[]>) => {
+      .addCase(fetchTopProducts.fulfilled, (state, action: PayloadAction<any[]>) => {
         state.loading = false;
         state.topProducts = action.payload;
       })
@@ -197,7 +197,7 @@ const reportsSlice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(fetchLowProducts.fulfilled, (state, action: PayloadAction<ProductSalesReportDTO[]>) => {
+      .addCase(fetchLowProducts.fulfilled, (state, action: PayloadAction<any[]>) => {
         state.loading = false;
         state.lowProducts = action.payload;
       })

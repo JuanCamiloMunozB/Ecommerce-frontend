@@ -6,9 +6,6 @@ import { calculateTotalRevenue, calculateAverageOrderValue, getDateRange } from 
 import SalesChart from './charts/SalesChart';
 import TopProductsChart from './charts/TopProductsChart';
 import '../../styles/ExportReports.css';
-import type { CategoryTrendDTO } from '../../types/interfaces';
-
-interface CategoryTrendData extends CategoryTrendDTO {}
 
 const getDateRangeFrom2022 = () => {
   const endDate = new Date();
@@ -51,14 +48,45 @@ const ReportsDashboard: React.FC = () => {
     setDateRange(getDateRange(days[range]));
   };
 
-  const totalRevenue = calculateTotalRevenue(salesReport);
-  const averageOrderValue = calculateAverageOrderValue(salesReport);
-  const totalOrders = salesReport.length;
-  const topCategory = categoryTrends.length > 0 
-    ? (categoryTrends as CategoryTrendData[]).reduce((prev, current) => prev.totalRevenue > current.totalRevenue ? prev : current).categoryName
+  // Add detailed debug logging first
+  console.log('Sales Report Data:', salesReport);
+  console.log('Sales Report Length:', salesReport?.length);
+  console.log('First Sale Item:', salesReport?.[0]);
+
+  // Add null checks and fallback values with inline calculations
+  const totalRevenue = salesReport && salesReport.length > 0 
+    ? calculateTotalRevenue(salesReport) || 
+      // Fallback inline calculation
+      salesReport.reduce((sum, sale) => {
+        const amount = sale.totalAmount || sale.total || sale.revenue || 0;
+        console.log('Sale amount:', amount, 'from sale:', sale);
+        return sum + amount;
+      }, 0)
+    : 0;
+  
+  const averageOrderValue = salesReport && salesReport.length > 0 
+    ? calculateAverageOrderValue(salesReport) || 
+      // Fallback inline calculation
+      (salesReport.reduce((sum, sale) => sum + (sale.totalAmount || sale.total || sale.revenue || 0), 0) / salesReport.length)
+    : 0;
+  
+  const totalOrders = salesReport ? salesReport.length : 0;
+  
+  const topCategory = categoryTrends && categoryTrends.length > 0 
+    ? categoryTrends.reduce((prev, current) => 
+        (prev?.totalRevenue || 0) > (current?.totalRevenue || 0) ? prev : current
+      )?.categoryName || 'N/A'
     : 'N/A';
 
-  if (loading && salesReport.length === 0) {
+  // Enhanced debug logging
+  console.log('Calculated Total Revenue:', totalRevenue);
+  console.log('Calculated Average Order Value:', averageOrderValue);
+  console.log('Service function results:', {
+    serviceRevenue: salesReport?.length > 0 ? calculateTotalRevenue(salesReport) : null,
+    serviceAverage: salesReport?.length > 0 ? calculateAverageOrderValue(salesReport) : null
+  });
+
+  if (loading && (!salesReport || salesReport.length === 0)) {
     return (
       <div className="d-flex justify-content-center align-items-center" style={{ height: '400px' }}>
         <Spinner animation="border" style={{ color: "#cc444b" }} />

@@ -441,7 +441,7 @@ export interface PersonalizedPromotionsRequestedMessage extends WebSocketIncomin
   type: 'personalized_promotions_requested';
   data: {
     userId: number;
-    promotions: any[];
+    promotions: Promotion[];
   };
 }
 
