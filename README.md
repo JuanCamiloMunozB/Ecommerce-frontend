@@ -1,54 +1,54 @@
-# React + TypeScript + Vite
+[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/2S86ERbh)
+# Proyecto-20251
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Integrantes:
+- Alejandro Quiñones Caicedo
+- Juan Camilo Muñoz Barco
 
-Currently, two official plugins are available:
+## Ejecutar el proyecto (Ultima Entrega)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Este proyecto es una aplicación de comercio electrónico desarrollada en Java utilizando Spring Boot. La aplicación permite a los usuarios registrarse, iniciar sesión, gestionar productos y realizar compras. Este repositorio hace parte del frontend de la aplicacion, por lo que es necesario tener el backend corriendo para poder probar las funcionalidades de la aplicación.
 
-## Expanding the ESLint configuration
+## Requisitos previos
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- Node.js
+- npm (Node Package Manager)
+- Un entorno de desarrollo como VSCode o IntelliJ IDEA
 
-```js
-export default tseslint.config({
-  extends: [
-    // Remove ...tseslint.configs.recommended and replace with this
-    ...tseslint.configs.recommendedTypeChecked,
-    // Alternatively, use this for stricter rules
-    ...tseslint.configs.strictTypeChecked,
-    // Optionally, add this for stylistic rules
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+### Instalación y Ejecución
+
+1. Clonar el repositorio
+```bash
+git clone https://github.com/Computacion-2-2025/proyecto-front-tulios_programmers.git
+cd proyecto-front-tulios_programmers
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config({
-  plugins: {
-    // Add the react-x and react-dom plugins
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended typescript rules
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
+2. Compilar y ejecutar el proyecto
+```bash
+npm install --legacy-peer-deps
+npm run dev
 ```
+
+### Entrada a la aplicacion
+Luego de correr el proyecto, puedes acceder a la aplicacion desde el siguiente enlace:
+```bash
+http://localhost:8080/g1/tulios/frontend
+```
+O si tienes acceso a IAsLAB de manera remota, puedes acceder desde el siguiente enlace:
+```bash
+10.147.19.21:8080/g1/tulios/frontend
+```
+
+Esto te llevara a la pantalla principal de la aplicacion, donde al final puedes registrarte como usuario con rol de cliente (Esto con el objetivo de que no cualquier persona pueda registrarse como administrador) o iniciar sesion. Si quieres acceder como administrador, puedes usar el siguiente usuario y contraseña:
+```bash
+admin@jugandoando.com
+123456
+```
+Con este usuario podras acceder a todas las funcionalidades disponibles de la aplicacion, incluyendo la gestion de usuarios y roles. Si de lo contrario quieres acceder como cliente, puedes registrarte con el siguiente usuario y contraseña:
+```bash
+client@jugandoando.com
+123456
+```
+
+### Demostracion de la aplicacion
+En el siguiente [video](doc/Demostración.mp4) puedes ver una demostración de la aplicación y las pruebas realizadas.
